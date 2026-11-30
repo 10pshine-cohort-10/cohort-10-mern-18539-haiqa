@@ -19,5 +19,5 @@ export function verifyToken(token) {
 }
 
 export function assertTokenConfig() {
-  getSecret();
+  signToken('config-check');
 }
