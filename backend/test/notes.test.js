@@ -20,6 +20,11 @@ async function signUp(name, email) {
   return { token: res.body.token, id: res.body.user._id };
 }
 
+function dbName(uri) {
+  const match = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^/?]*)/);
+  return match ? match[1] : '';
+}
+
 describe('Notes API', () => {
   let alice;
   let bob;
@@ -41,9 +46,15 @@ describe('Notes API', () => {
     if (!uri) {
       throw new Error('MONGODB_TEST_URI is missing. Add a separate test database to backend/.env');
     }
-    if (uri === process.env.MONGODB_URI) {
-      throw new Error('MONGODB_TEST_URI must be different from MONGODB_URI, because tests delete data');
+
+    const testDb = dbName(uri);
+    if (!testDb || testDb === dbName(process.env.MONGODB_URI || '')) {
+      throw new Error('MONGODB_TEST_URI must use a different database name than MONGODB_URI, because tests delete data');
     }
+    if (!testDb.includes('test')) {
+      throw new Error('The test database name must contain "test", for example leafnote-test');
+    }
+
     await mongoose.connect(uri);
     await User.init();
   });
