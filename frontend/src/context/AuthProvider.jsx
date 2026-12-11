@@ -23,20 +23,30 @@ export default function AuthProvider({ children }) {
   }, []);
 
   async function login(email, password) {
+    const startedAt = sessionVersion.current;
     const data = await apiRequest('/auth/login', { method: 'POST', body: { email, password } });
+    if (sessionVersion.current !== startedAt) {
+      throw new Error('Your session changed while signing in. Please try again.');
+    }
     sessionVersion.current += 1;
     saveToken(data.token);
     setUser(data.user);
+    setLoading(false);
   }
 
   async function register(name, email, password) {
+    const startedAt = sessionVersion.current;
     const data = await apiRequest('/auth/register', {
       method: 'POST',
       body: { name, email, password },
     });
+    if (sessionVersion.current !== startedAt) {
+      throw new Error('Your session changed while signing up. Please try again.');
+    }
     sessionVersion.current += 1;
     saveToken(data.token);
     setUser(data.user);
+    setLoading(false);
   }
 
   function logout() {
