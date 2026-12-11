@@ -11,7 +11,13 @@ export default function Notes() {
 
   useEffect(() => {
     fetchNotes()
-      .then(setNotes)
+      .then((fetched) => {
+        setNotes((current) => {
+          const fetchedIds = new Set(fetched.map((n) => n._id));
+          const createdMeanwhile = current.filter((n) => !fetchedIds.has(n._id));
+          return [...createdMeanwhile, ...fetched];
+        });
+      })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, []);
@@ -24,10 +30,11 @@ export default function Notes() {
   async function handleUpdate(id, changes) {
     const updated = await updateNote(id, changes);
     setNotes((current) => [updated, ...current.filter((n) => n._id !== id)]);
-    setEditingId(null);
+    setEditingId((current) => (current === id ? null : current));
   }
 
   async function handleDelete(id) {
+    setError('');
     try {
       await deleteNote(id);
       setNotes((current) => current.filter((n) => n._id !== id));
