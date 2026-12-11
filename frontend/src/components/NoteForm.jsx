@@ -35,16 +35,18 @@ export default function NoteForm({ initialNote, submitLabel, onSubmit, onCancel 
         value={title}
         onChange={(e) => setTitle(e.target.value)}
         maxLength={200}
+        disabled={saving}
         aria-label="Title"
-        className="rounded border border-stone-300 p-2 font-medium"
+        className="rounded border border-stone-300 p-2 font-medium disabled:opacity-60"
       />
       <textarea
         placeholder="Write your note..."
         value={content}
         onChange={(e) => setContent(e.target.value)}
         rows={4}
+        disabled={saving}
         aria-label="Content"
-        className="rounded border border-stone-300 p-2"
+        className="rounded border border-stone-300 p-2 disabled:opacity-60"
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <div className="flex gap-2">
