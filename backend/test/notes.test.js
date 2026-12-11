@@ -22,7 +22,12 @@ async function signUp(name, email) {
 
 function dbName(uri) {
   const match = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^/?]*)/);
-  return match ? match[1] : '';
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1]).toLowerCase();
+  } catch {
+    return '';
+  }
 }
 
 describe('Notes API', () => {
