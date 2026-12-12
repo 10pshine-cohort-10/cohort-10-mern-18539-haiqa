@@ -46,10 +46,13 @@ describe('Notes API', () => {
     return res.body.note;
   }
 
-    before(async () => {
+  before(async () => {
     const uri = process.env.MONGODB_TEST_URI;
     if (!uri) {
       throw new Error('MONGODB_TEST_URI is missing. Add a separate test database to backend/.env');
+    }
+    if (uri === process.env.MONGODB_URI) {
+      throw new Error('MONGODB_TEST_URI must be different from MONGODB_URI, because tests delete data');
     }
 
     await mongoose.connect(uri);
