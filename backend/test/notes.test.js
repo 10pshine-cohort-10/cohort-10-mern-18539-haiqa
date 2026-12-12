@@ -46,21 +46,22 @@ describe('Notes API', () => {
     return res.body.note;
   }
 
-  before(async () => {
+    before(async () => {
     const uri = process.env.MONGODB_TEST_URI;
     if (!uri) {
       throw new Error('MONGODB_TEST_URI is missing. Add a separate test database to backend/.env');
     }
 
-    const testDb = dbName(uri);
-    if (!testDb || testDb === dbName(process.env.MONGODB_URI || '')) {
-      throw new Error('MONGODB_TEST_URI must use a different database name than MONGODB_URI, because tests delete data');
-    }
-    if (!testDb.includes('test')) {
-      throw new Error('The test database name must contain "test", for example leafnote-test');
+    await mongoose.connect(uri);
+
+    const testDb = mongoose.connection.name.toLowerCase();
+    const mainDb = dbName(process.env.MONGODB_URI || '') || 'test';
+    if (!testDb.includes('test') || testDb === mainDb) {
+      throw new Error(
+        'MONGODB_TEST_URI must select a dedicated test database whose name contains "test", for example leafnote-test',
+      );
     }
 
-    await mongoose.connect(uri);
     await User.init();
   });
 
