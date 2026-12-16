@@ -35,3 +35,38 @@ export function validateLogin(req, res, next) {
   if (errors.length > 0) return sendErrors(res, errors);
   next();
 }
+
+function checkNoteFields({ title, content }, errors) {
+  if (title !== undefined) {
+    if (!isText(title)) errors.push('Title cannot be empty');
+    else if (title.trim().length > 200) errors.push('Title must be 200 characters or less');
+  }
+  if (content !== undefined) {
+    if (typeof content !== 'string') errors.push('Content must be text');
+    else if (content.length > 20000) errors.push('Content must be 20000 characters or less');
+  }
+}
+
+export function validateNoteCreate(req, res, next) {
+  const body = req.body ?? {};
+  const errors = [];
+
+  if (body.title === undefined) errors.push('Title is required');
+  checkNoteFields(body, errors);
+
+  if (errors.length > 0) return sendErrors(res, errors);
+  next();
+}
+
+export function validateNoteUpdate(req, res, next) {
+  const body = req.body ?? {};
+  const errors = [];
+
+  if (body.title === undefined && body.content === undefined) {
+    errors.push('Send a title or content to update');
+  }
+  checkNoteFields(body, errors);
+
+  if (errors.length > 0) return sendErrors(res, errors);
+  next();
+}
