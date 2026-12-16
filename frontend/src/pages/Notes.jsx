@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import NoteForm from '../components/NoteForm';
 import NoteCard from '../components/NoteCard';
+import SearchBar from '../components/SearchBar';
 import { fetchNotes, createNote, updateNote, deleteNote } from '../api/notes';
 
 export default function Notes() {
@@ -8,23 +9,38 @@ export default function Notes() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
+  const [search, setSearch] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
-    fetchNotes()
-      .then((fetched) => {
-        setNotes((current) => {
-          const fetchedIds = new Set(fetched.map((n) => n._id));
-          const createdMeanwhile = current.filter((n) => !fetchedIds.has(n._id));
-          return [...createdMeanwhile, ...fetched];
+    let ignore = false;
+    const timer = setTimeout(() => {
+      fetchNotes(search)
+        .then((result) => {
+          if (!ignore) {
+            setNotes(result);
+            setError('');
+          }
+        })
+        .catch((err) => {
+          if (!ignore) setError(err.message);
+        })
+        .finally(() => {
+          if (!ignore) setLoading(false);
         });
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+    }, 300);
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [search, refreshKey]);
 
   async function handleCreate(note) {
     const created = await createNote(note);
     setNotes((current) => [created, ...current]);
+    // Refetch so an older request that is still running cannot hide the new note
+    setRefreshKey((key) => key + 1);
   }
 
   async function handleUpdate(id, changes) {
@@ -43,15 +59,20 @@ export default function Notes() {
     }
   }
 
+  const isSearching = search.trim().length > 0;
+
   return (
     <div className="flex flex-col gap-4">
       <h1 className="text-2xl font-semibold">My notes</h1>
       <NoteForm submitLabel="Add note" onSubmit={handleCreate} />
+      <SearchBar value={search} onChange={setSearch} />
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {loading && <p className="text-stone-500">Loading notes...</p>}
       {!loading && notes.length === 0 && !error && (
-        <p className="text-stone-500">No notes yet. Write your first one above.</p>
+        <p className="text-stone-500">
+          {isSearching ? `No notes match "${search.trim()}".` : 'No notes yet. Write your first one above.'}
+        </p>
       )}
 
       {notes.map((note) =>
