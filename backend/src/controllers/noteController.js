@@ -5,6 +5,19 @@ function notFound(res) {
   return res.status(404).json({ success: false, message: 'Note not found' });
 }
 
+function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function buildNoteFilter(userId, search) {
+  const filter = { user: userId };
+  if (typeof search === 'string' && search.trim()) {
+    const pattern = new RegExp(escapeRegex(search.trim()), 'i');
+    filter.$or = [{ title: pattern }, { content: pattern }];
+  }
+  return filter;
+}
+
 function pickNoteFields(body) {
   const fields = {};
   if (body.title !== undefined) fields.title = body.title.trim();
@@ -14,7 +27,8 @@ function pickNoteFields(body) {
 
 export async function getNotes(req, res, next) {
   try {
-    const notes = await Note.find({ user: req.user._id }).sort({ updatedAt: -1 });
+    const filter = buildNoteFilter(req.user._id, req.query.search);
+    const notes = await Note.find(filter).sort({ updatedAt: -1 });
     res.json({ success: true, notes });
   } catch (err) {
     next(err);
