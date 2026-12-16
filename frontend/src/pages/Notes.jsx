@@ -6,11 +6,14 @@ import { fetchNotes, createNote, updateNote, deleteNote } from '../api/notes';
 
 export default function Notes() {
   const [notes, setNotes] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [search, setSearch] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [loadedKey, setLoadedKey] = useState(null);
+
+  const requestKey = `${refreshKey}:${search}`;
+  const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     let ignore = false;
@@ -26,7 +29,7 @@ export default function Notes() {
           if (!ignore) setError(err.message);
         })
         .finally(() => {
-          if (!ignore) setLoading(false);
+          if (!ignore) setLoadedKey(requestKey);
         });
     }, 300);
 
@@ -34,12 +37,11 @@ export default function Notes() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [search, refreshKey]);
+  }, [search, refreshKey, requestKey]);
 
   async function handleCreate(note) {
     const created = await createNote(note);
     setNotes((current) => [created, ...current]);
-    // Refetch so an older request that is still running cannot hide the new note
     setRefreshKey((key) => key + 1);
   }
 
@@ -47,6 +49,7 @@ export default function Notes() {
     const updated = await updateNote(id, changes);
     setNotes((current) => [updated, ...current.filter((n) => n._id !== id)]);
     setEditingId((current) => (current === id ? null : current));
+    setRefreshKey((key) => key + 1);
   }
 
   async function handleDelete(id) {
@@ -54,6 +57,7 @@ export default function Notes() {
     try {
       await deleteNote(id);
       setNotes((current) => current.filter((n) => n._id !== id));
+      setRefreshKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
     }

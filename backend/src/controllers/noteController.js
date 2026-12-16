@@ -12,7 +12,7 @@ function escapeRegex(text) {
 function buildNoteFilter(userId, search) {
   const filter = { user: userId };
   if (typeof search === 'string' && search.trim()) {
-    const pattern = new RegExp(escapeRegex(search.trim().slice(0, 100)), 'i');
+    const pattern = new RegExp(escapeRegex(search.trim()), 'i');
     filter.$or = [{ title: pattern }, { content: pattern }];
   }
   return filter;
