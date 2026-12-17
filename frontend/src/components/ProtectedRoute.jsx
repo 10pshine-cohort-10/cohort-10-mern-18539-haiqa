@@ -5,7 +5,7 @@ export default function ProtectedRoute() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <p className="text-stone-500">Loading...</p>;
+    return <p className="text-ink-muted">Loading...</p>;
   }
   if (!user) {
     return <Navigate to="/login" replace />;

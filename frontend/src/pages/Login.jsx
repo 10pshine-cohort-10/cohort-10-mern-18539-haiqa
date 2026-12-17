@@ -27,8 +27,11 @@ export default function Login() {
   }
 
   return (
-    <div className="mx-auto mt-10 max-w-sm rounded-lg border border-stone-200 bg-white p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Login</h1>
+    <div className="mx-auto mt-10 max-w-sm rounded-card border border-line bg-paper p-6 shadow-card">
+      <div className="mb-6 text-center">
+        <h1 className="text-2xl font-bold">Welcome back</h1>
+        <p className="mt-1 text-sm text-ink-muted">Your thoughts, thoughtfully organized.</p>
+      </div>
       <form onSubmit={handleSubmit} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1 text-sm">
           Email
@@ -37,7 +40,7 @@ export default function Login() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            className="rounded border border-stone-300 p-2"
+            className="rounded-lg border border-line bg-paper p-2"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
@@ -47,20 +50,20 @@ export default function Login() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            className="rounded border border-stone-300 p-2"
+            className="rounded-lg border border-line bg-paper p-2"
           />
         </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
         <button
           type="submit"
           disabled={submitting}
-          className="rounded bg-emerald-700 p-2 text-white hover:bg-emerald-800 disabled:opacity-60"
+          className="rounded-lg bg-sage-600 font-medium p-2 text-white hover:bg-sage-700 disabled:opacity-60"
         >
           {submitting ? 'Logging in...' : 'Log in'}
         </button>
       </form>
       <p className="mt-4 text-sm">
-        No account? <Link to="/signup" className="text-emerald-700 hover:underline">Sign up</Link>
+        No account? <Link to="/signup" className="text-sage-700 hover:underline">Sign up</Link>
       </p>
     </div>
   );
