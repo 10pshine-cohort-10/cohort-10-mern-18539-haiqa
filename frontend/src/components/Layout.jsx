@@ -1,5 +1,6 @@
 import { Link, Outlet, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import Logo from './Logo';
 
 export default function Layout() {
   const { user, logout } = useAuth();
@@ -11,28 +12,28 @@ export default function Layout() {
   }
 
   return (
-    <div className="min-h-screen bg-stone-50 text-stone-800">
-      <header className="border-b border-stone-200 bg-white">
+    <div className="min-h-screen bg-cream text-ink">
+      <header className="border-b border-line bg-paper">
         <nav className="mx-auto flex max-w-4xl items-center justify-between p-4">
-          <Link to="/notes" className="text-xl font-bold text-emerald-700">
-            Leafnote
+          <Link to="/notes" aria-label="Leafnote home">
+            <Logo />
           </Link>
           {user ? (
             <div className="flex items-center gap-4 text-sm">
-              <span>Hi, {user.name}</span>
-              <button type="button" onClick={handleLogout} className="text-emerald-700 hover:underline">
+              <span className="text-ink-muted">Hi, {user.name}</span>
+              <button type="button" onClick={handleLogout} className="font-medium text-sage-700 hover:underline">
                 Log out
               </button>
             </div>
           ) : (
-            <div className="flex gap-4 text-sm">
-              <Link to="/login">Login</Link>
-              <Link to="/signup">Sign up</Link>
+            <div className="flex gap-4 text-sm font-medium">
+              <Link to="/login" className="text-sage-700 hover:underline">Login</Link>
+              <Link to="/signup" className="text-sage-700 hover:underline">Sign up</Link>
             </div>
           )}
         </nav>
       </header>
-      <main className="mx-auto max-w-4xl p-4">
+      <main className="mx-auto max-w-4xl animate-fade-in p-4">
         <Outlet />
       </main>
     </div>
