@@ -19,3 +19,8 @@ export async function updateNote(id, changes) {
 export async function deleteNote(id) {
   await apiRequest(`/notes/${id}`, { method: 'DELETE' });
 }
+
+export async function fetchNote(id) {
+  const data = await apiRequest(`/notes/${id}`);
+  return data.note;
+}
