@@ -69,7 +69,7 @@ export default function Dashboard() {
 
       <section aria-label="Note statistics" className="grid gap-4 sm:grid-cols-3">
         <StatCard icon={FileText} label="Total notes" value={loading || error ? '-' : notes.length} />
-        <StatCard icon={Clock} label="Edited in the last 7 days" value={loading || error ? '-' : editedThisWeek} />
+        <StatCard icon={Clock} label="Updated in the last 7 days" value={loading || error ? '-' : editedThisWeek} />
         <Link
           to="/notes"
           className="flex items-center gap-4 rounded-card border border-line bg-paper/90 p-5 shadow-card backdrop-blur transition-shadow hover:shadow-card-hover"
