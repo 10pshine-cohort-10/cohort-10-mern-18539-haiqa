@@ -43,7 +43,7 @@ function checkNoteFields({ title, content }, errors) {
   }
   if (content !== undefined) {
     if (typeof content !== 'string') errors.push('Content must be text');
-    else if (content.length > 20000) errors.push('Content must be 20000 characters or less');
+    else if (content.length > 100000) errors.push('Content is too long');
   }
 }
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import DOMPurify from 'dompurify';
 import { Clock, Pencil, Trash2 } from 'lucide-react';
 
 export default function NoteCard({ note, onEdit, onDelete }) {
@@ -47,7 +48,10 @@ export default function NoteCard({ note, onEdit, onDelete }) {
 
         <div className="mt-3 max-h-32 flex-1 overflow-hidden border-t border-line pt-3">
           {note.content ? (
-            <p className="line-clamp-5 text-sm whitespace-pre-wrap text-ink-muted">{note.content}</p>
+            <div
+              className="note-content text-sm text-ink-muted [&_h1]:text-base [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold"
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(note.content) }}
+            />
           ) : (
             <p className="text-sm text-ink-muted italic">No content yet</p>
           )}
