@@ -1,19 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import NoteForm from '../components/NoteForm';
 import { createNote, fetchNote, updateNote } from '../api/notes';
 
-export default function NoteEditor() {
-  const { id } = useParams();
+function EditorScreen({ id }) {
   const isEditing = Boolean(id);
   const navigate = useNavigate();
   const location = useLocation();
   const returnTo = location.state?.from ?? '/dashboard';
+  const mounted = useRef(true);
 
   const [note, setNote] = useState(null);
   const [loading, setLoading] = useState(isEditing);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!id) return undefined;
@@ -39,7 +46,7 @@ export default function NoteEditor() {
     } else {
       await createNote(values);
     }
-    navigate(returnTo);
+    if (mounted.current) navigate(returnTo);
   }
 
   return (
@@ -74,4 +81,9 @@ export default function NoteEditor() {
       )}
     </div>
   );
+}
+
+export default function NoteEditor() {
+  const { id } = useParams();
+  return <EditorScreen key={id ?? 'new'} id={id} />;
 }
