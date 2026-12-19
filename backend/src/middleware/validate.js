@@ -1,4 +1,7 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{6,18}$/;
+const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const PROFILE_FIELDS = ['name', 'bio', 'phone', 'dateOfBirth'];
 
 function isText(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -33,6 +36,61 @@ export function validateLogin(req, res, next) {
 
   if (!isText(email)) errors.push('Email is required');
   if (!isText(password)) errors.push('Password is required');
+
+  if (errors.length > 0) return sendErrors(res, errors);
+  next();
+}
+
+function checkDateOfBirth(value, errors) {
+  if (value === '' || value === null) return;
+  const date = new Date(`${value}T00:00:00Z`);
+  const isRealDate = !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value) || !isRealDate) {
+    errors.push('Date of birth must be a valid date (YYYY-MM-DD)');
+  } else if (date > new Date() || date.getUTCFullYear() < 1900) {
+    errors.push('Date of birth must be between 1900 and today');
+  }
+}
+
+export function validateProfile(req, res, next) {
+  const body = req.body ?? {};
+  const errors = [];
+
+  if (!PROFILE_FIELDS.some((field) => body[field] !== undefined)) {
+    errors.push('Send at least one field to update');
+  }
+  if (body.name !== undefined) {
+    if (!isText(body.name)) errors.push('Name cannot be empty');
+    else if (body.name.trim().length > 50) errors.push('Name must be 50 characters or less');
+  }
+  if (body.bio !== undefined) {
+    if (typeof body.bio !== 'string') errors.push('Bio must be text');
+    else if (body.bio.trim().length > 160) errors.push('Bio must be 160 characters or less');
+  }
+  if (body.phone !== undefined) {
+    if (typeof body.phone !== 'string') errors.push('Phone must be text');
+    else if (body.phone.trim() && !PHONE_PATTERN.test(body.phone.trim())) {
+      errors.push('Phone number is not valid');
+    }
+  }
+  if (body.dateOfBirth !== undefined) checkDateOfBirth(body.dateOfBirth, errors);
+
+  if (errors.length > 0) return sendErrors(res, errors);
+  next();
+}
+
+export function validatePasswordChange(req, res, next) {
+  const { currentPassword, newPassword } = req.body ?? {};
+  const errors = [];
+
+  if (!isText(currentPassword)) errors.push('Current password is required');
+  if (typeof newPassword !== 'string' || newPassword.trim().length === 0 || newPassword.length < 6) {
+    errors.push('New password must be at least 6 characters');
+  } else if (Buffer.byteLength(newPassword, 'utf8') > 72) {
+    errors.push('New password must be 72 bytes or less');
+  } else if (newPassword === currentPassword) {
+    errors.push('New password must be different from the current one');
+  }
 
   if (errors.length > 0) return sendErrors(res, errors);
   next();

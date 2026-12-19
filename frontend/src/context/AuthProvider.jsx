@@ -49,6 +49,17 @@ export default function AuthProvider({ children }) {
     setLoading(false);
   }
 
+  async function updateProfile(changes) {
+    const startedAt = sessionVersion.current;
+    const data = await apiRequest('/auth/profile', { method: 'PUT', body: changes });
+    // Do not bring a user back if they logged out while the request was running
+    if (sessionVersion.current === startedAt) setUser(data.user);
+  }
+
+  async function changePassword(currentPassword, newPassword) {
+    await apiRequest('/auth/password', { method: 'PUT', body: { currentPassword, newPassword } });
+  }
+
   function logout() {
     sessionVersion.current += 1;
     clearToken();
@@ -56,7 +67,7 @@ export default function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, updateProfile, changePassword, logout }}>
       {children}
     </AuthContext.Provider>
   );
