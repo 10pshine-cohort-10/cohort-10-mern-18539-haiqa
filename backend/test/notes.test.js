@@ -13,13 +13,6 @@ const { default: Note } = await import('../src/models/Note.js');
 
 const app = createApp();
 
-async function signUp(name, email) {
-  const res = await request(app)
-    .post('/api/auth/register')
-    .send({ name, email, password: 'secret123' });
-  return { token: res.body.token, id: res.body.user._id };
-}
-
 function dbName(uri) {
   const match = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^/?]*)/);
   if (!match) return '';
@@ -28,6 +21,13 @@ function dbName(uri) {
   } catch {
     return '';
   }
+}
+
+async function signUp(name, email) {
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({ name, email, password: 'secret123' });
+  return { token: res.body.token, id: res.body.user._id };
 }
 
 describe('Notes API', () => {
@@ -196,6 +196,73 @@ describe('Notes API', () => {
 
       expect(res.status).to.equal(404);
       expect(await Note.findById(bobNote._id)).to.not.equal(null);
+    });
+  });
+  describe('GET /api/notes?search=', () => {
+    beforeEach(async () => {
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Shopping list', content: 'Milk and eggs' });
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Ideas', content: 'Build a garden' });
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Maths (week 2)', content: '' });
+      await request(app)
+        .post('/api/notes')
+        .set('Authorization', `Bearer ${bob.token}`)
+        .send({ title: 'Bob shopping', content: 'Bread' });
+    });
+
+    async function search(term) {
+      const res = await asAlice(request(app).get('/api/notes').query({ search: term }));
+      return res.body.notes.map((note) => note.title);
+    }
+
+    it('finds notes by title', async () => {
+      expect(await search('shopping')).to.deep.equal(['Shopping list']);
+    });
+
+    it('finds notes by content', async () => {
+      expect(await search('garden')).to.deep.equal(['Ideas']);
+    });
+
+    it('ignores upper and lower case', async () => {
+      expect(await search('MILK')).to.deep.equal(['Shopping list']);
+    });
+
+    it("never returns someone else's notes", async () => {
+      expect(await search('bread')).to.deep.equal([]);
+    });
+
+    it('treats special characters as plain text', async () => {
+      expect(await search('(week')).to.deep.equal(['Maths (week 2)']);
+    });
+
+    it('returns all notes when the search is empty', async () => {
+      expect(await search('  ')).to.have.length(3);
+    });
+  });
+  describe('rich text content', () => {
+    it('keeps formatting but removes scripts and unsafe links', async () => {
+      const res = await asAlice(request(app).post('/api/notes')).send({
+        title: 'Formatted',
+        content:
+          '<p><strong>Bold</strong> text</p><script>alert(1)</script><a href="javascript:alert(1)">bad</a>',
+      });
+
+      expect(res.status).to.equal(201);
+      expect(res.body.note.content).to.include('<strong>Bold</strong>');
+      expect(res.body.note.content).to.not.include('<script');
+      expect(res.body.note.content).to.not.include('javascript:');
+    });
+
+    it('searches the text, not the HTML tags', async () => {
+      await asAlice(request(app).post('/api/notes')).send({
+        title: 'Recipe',
+        content: '<p><strong>Mango</strong> smoothie</p>',
+      });
+
+      const byWord = await asAlice(request(app).get('/api/notes').query({ search: 'mango smoothie' }));
+      const byTag = await asAlice(request(app).get('/api/notes').query({ search: 'strong' }));
+
+      expect(byWord.body.notes).to.have.length(1);
+      expect(byTag.body.notes).to.have.length(0);
     });
   });
 });

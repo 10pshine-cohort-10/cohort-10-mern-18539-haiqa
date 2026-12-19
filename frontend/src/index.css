@@ -1,1 +1,111 @@
 @import 'tailwindcss';
+
+/*
+ * Leafnote design tokens.
+ * Sage greens (made a little richer than the first Canva sample) on a warm cream background.
+ * Use these utilities everywhere (bg-sage-600, text-ink, bg-cream ...) instead of
+ * hard-coded hex values so the whole app stays consistent.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --color-sage-50: #f1f8f3;
+  --color-sage-100: #dff0e4;
+  --color-sage-200: #c2e2cc;
+  --color-sage-300: #98cfa9;
+  --color-sage-400: #66b37f;
+  --color-sage-500: #43975f;
+  --color-sage-600: #2f7d4c;
+  --color-sage-700: #27673f;
+  --color-sage-800: #1f5133;
+  --color-sage-900: #173d27;
+
+  --color-ink: #2e4640;
+  --color-ink-muted: #5d6f68;
+  --color-cream: #eeede4;
+  --color-paper: #fbfbf8;
+  --color-line: #e3e3dc;
+
+  --color-tag-work: #cfe6d8;
+  --color-tag-personal: #d6e2f5;
+  --color-tag-learning: #e8dcf3;
+  --color-tag-health: #f6e3cf;
+
+  --color-danger: #b4483c;
+  --color-danger-soft: #f7e2df;
+  --color-warning: #a8741a;
+  --color-warning-soft: #f8edd4;
+
+  --radius-card: 0.875rem;
+  --shadow-card: 0 1px 2px rgb(46 70 64 / 0.06), 0 4px 16px rgb(46 70 64 / 0.06);
+  --shadow-card-hover: 0 2px 4px rgb(46 70 64 / 0.08), 0 10px 28px rgb(46 70 64 / 0.1);
+
+  --animate-fade-in: fade-in 300ms ease-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-cream font-sans text-ink antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-sage-600;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .note-content {
+    @apply text-[15px] leading-relaxed text-ink;
+  }
+  .note-content > * + * {
+    @apply mt-2;
+  }
+  .note-content h1 {
+    @apply text-2xl font-bold;
+  }
+  .note-content h2 {
+    @apply text-xl font-semibold;
+  }
+  .note-content ul {
+    @apply list-disc pl-6;
+  }
+  .note-content ol {
+    @apply list-decimal pl-6;
+  }
+  .note-content blockquote {
+    @apply border-l-4 border-sage-300 pl-3 text-ink-muted italic;
+  }
+  .note-content code {
+    @apply rounded bg-sage-100 px-1 text-sm;
+  }
+  .note-content p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    @apply pointer-events-none float-left h-0 text-ink-muted/60;
+  }
+}

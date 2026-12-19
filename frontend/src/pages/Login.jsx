@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import AuthLayout from '../components/AuthLayout';
+import PasswordField from '../components/PasswordField';
 
 export default function Login() {
   const { user, login } = useAuth();
@@ -10,7 +12,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/notes" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -18,7 +20,7 @@ export default function Login() {
     setSubmitting(true);
     try {
       await login(email, password);
-      navigate('/notes');
+      navigate('/dashboard');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -26,42 +28,63 @@ export default function Login() {
     }
   }
 
+  const footer = (
+    <>
+      <div className="flex items-center gap-3 text-sm text-ink-muted">
+        <span className="h-px flex-1 bg-line" />
+        New to Leafnote?
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      <Link to="/signup" className="mt-4 flex h-12 items-center justify-center rounded-lg border-2 border-sage-700 font-semibold text-sage-700 transition-colors hover:bg-sage-50">
+        Create an account
+      </Link>
+    </>
+  );
+
   return (
-    <div className="mx-auto mt-10 max-w-sm rounded-lg border border-stone-200 bg-white p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Login</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Email
+    <AuthLayout
+      eyebrow="Leafnote account"
+      title="Sign in"
+      subtitle="Use the email you registered with."
+      footer={footer}
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="email" className="text-sm font-medium">
+            Email <span className="text-danger">*</span>
+          </label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
             required
-            className="rounded border border-stone-300 p-2"
+            className="h-12 w-full rounded-lg border border-line bg-white px-4 focus:border-sage-500 focus:ring-2 focus:ring-sage-300 focus:outline-none"
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <input
-            type="password"
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="password" className="text-sm font-medium">
+            Password <span className="text-danger">*</span>
+          </label>
+          <PasswordField
+            id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            required
-            className="rounded border border-stone-300 p-2"
+            placeholder="Enter your password"
+            autoComplete="current-password"
           />
-        </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-emerald-700 p-2 text-white hover:bg-emerald-800 disabled:opacity-60"
-        >
-          {submitting ? 'Logging in...' : 'Log in'}
+        </div>
+        {error && (
+          <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={submitting} className="mt-1 h-12 rounded-lg bg-sage-700 font-semibold text-white transition-colors hover:bg-sage-800 disabled:opacity-60">
+          {submitting ? 'Signing in...' : 'Sign in'}
         </button>
       </form>
-      <p className="mt-4 text-sm">
-        No account? <Link to="/signup" className="text-emerald-700 hover:underline">Sign up</Link>
-      </p>
-    </div>
+    </AuthLayout>
   );
 }
