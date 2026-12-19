@@ -83,7 +83,8 @@ export default function ProfileForm({ user, onSave, onCancel }) {
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg border border-line bg-white px-4 py-2 font-medium hover:bg-sage-50"
+          disabled={saving}
+          className="rounded-lg border border-line bg-white px-4 py-2 font-medium hover:bg-sage-50 disabled:opacity-60"
         >
           Cancel
         </button>

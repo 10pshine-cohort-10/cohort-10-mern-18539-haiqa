@@ -78,7 +78,8 @@ export default function ChangePasswordForm({ onSave, onDone }) {
         <button
           type="button"
           onClick={onDone}
-          className="rounded-lg border border-line bg-white px-4 py-2 font-medium hover:bg-sage-50"
+          disabled={saving}
+          className="rounded-lg border border-line bg-white px-4 py-2 font-medium hover:bg-sage-50 disabled:opacity-60"
         >
           Cancel
         </button>

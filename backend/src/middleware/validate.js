@@ -43,9 +43,13 @@ export function validateLogin(req, res, next) {
 
 function checkDateOfBirth(value, errors) {
   if (value === '' || value === null) return;
+  if (typeof value !== 'string' || !DATE_PATTERN.test(value)) {
+    errors.push('Date of birth must be a valid date (YYYY-MM-DD)');
+    return;
+  }
   const date = new Date(`${value}T00:00:00Z`);
   const isRealDate = !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
-  if (typeof value !== 'string' || !DATE_PATTERN.test(value) || !isRealDate) {
+  if (!isRealDate) {
     errors.push('Date of birth must be a valid date (YYYY-MM-DD)');
   } else if (date > new Date() || date.getUTCFullYear() < 1900) {
     errors.push('Date of birth must be between 1900 and today');

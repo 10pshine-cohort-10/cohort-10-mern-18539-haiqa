@@ -17,6 +17,16 @@ async function registerUser(data = validUser) {
   return request(app).post('/api/auth/register').send(data);
 }
 
+function dbName(uri) {
+  const match = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^/?]*)/);
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1]).toLowerCase();
+  } catch {
+    return '';
+  }
+}
+
 describe('Auth API', () => {
   before(async () => {
     const uri = process.env.MONGODB_TEST_URI;
@@ -26,7 +36,16 @@ describe('Auth API', () => {
     if (uri === process.env.MONGODB_URI) {
       throw new Error('MONGODB_TEST_URI must be different from MONGODB_URI, because tests delete data');
     }
+
     await mongoose.connect(uri);
+    const testDb = mongoose.connection.name.toLowerCase();
+    const mainDb = dbName(process.env.MONGODB_URI || '') || 'test';
+    if (!testDb.includes('test') || testDb === mainDb) {
+      throw new Error(
+        'MONGODB_TEST_URI must select a dedicated test database whose name contains "test", for example leafnote-test',
+      );
+    }
+
     await User.init();
   });
 
