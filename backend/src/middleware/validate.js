@@ -14,7 +14,9 @@ export function validateRegister(req, res, next) {
 
   if (!isText(name)) errors.push('Name is required');
   else if (name.trim().length > 50) errors.push('Name must be 50 characters or less');
-  if (!isText(email) || !EMAIL_PATTERN.test(email.trim())) errors.push('A valid email is required');
+  if (!isText(email) || email.trim().length > 254 || !EMAIL_PATTERN.test(email.trim())) {
+    errors.push('A valid email is required');
+  }
   if (typeof password !== 'string' || password.trim().length === 0 || password.length < 6) {
     errors.push('Password must be at least 6 characters');
   } else if (Buffer.byteLength(password, 'utf8') > 72) {
