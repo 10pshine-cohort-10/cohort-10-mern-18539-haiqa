@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import AuthLayout from '../components/AuthLayout';
+import PasswordField from '../components/PasswordField';
 
 export default function Signup() {
   const { user, register } = useAuth();
@@ -11,7 +13,7 @@ export default function Signup() {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  if (user) return <Navigate to="/notes" replace />;
+  if (user) return <Navigate to="/dashboard" replace />;
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -19,7 +21,7 @@ export default function Signup() {
     setSubmitting(true);
     try {
       await register(name, email, password);
-      navigate('/notes');
+      navigate('/dashboard');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -27,54 +29,81 @@ export default function Signup() {
     }
   }
 
+  const footer = (
+    <>
+      <div className="flex items-center gap-3 text-sm text-ink-muted">
+        <span className="h-px flex-1 bg-line" />
+        Already have an account?
+        <span className="h-px flex-1 bg-line" />
+      </div>
+      <Link to="/login" className="mt-4 flex h-12 items-center justify-center rounded-lg border-2 border-sage-700 font-semibold text-sage-700 transition-colors hover:bg-sage-50">
+        Sign in instead
+      </Link>
+    </>
+  );
+
   return (
-    <div className="mx-auto mt-10 max-w-sm rounded-lg border border-stone-200 bg-white p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Sign up</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          Name
+    <AuthLayout
+      eyebrow="Join Leafnote"
+      title="Create your account"
+      subtitle="It only takes a minute."
+      footer={footer}
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="name" className="text-sm font-medium">
+            Full name <span className="text-danger">*</span>
+          </label>
           <input
+            id="name"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            required
+            placeholder="e.g. Ayesha Khan"
+            autoComplete="name"
             maxLength={50}
-            className="rounded border border-stone-300 p-2"
+            required
+            className="h-12 w-full rounded-lg border border-line bg-white px-4 focus:border-sage-500 focus:ring-2 focus:ring-sage-300 focus:outline-none"
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Email
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="email" className="text-sm font-medium">
+            Email <span className="text-danger">*</span>
+          </label>
           <input
+            id="email"
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            autoComplete="email"
             required
-            className="rounded border border-stone-300 p-2"
+            className="h-12 w-full rounded-lg border border-line bg-white px-4 focus:border-sage-500 focus:ring-2 focus:ring-sage-300 focus:outline-none"
           />
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          Password
-          <input
-            type="password"
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="password" className="text-sm font-medium">
+            Password <span className="text-danger">*</span>
+          </label>
+          <PasswordField
+            id="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            required
+            placeholder="At least 6 characters"
             minLength={6}
-            className="rounded border border-stone-300 p-2"
+            autoComplete="new-password"
           />
-        </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="rounded bg-emerald-700 p-2 text-white hover:bg-emerald-800 disabled:opacity-60"
-        >
+          <p className="text-xs text-ink-muted">Use 6 or more characters.</p>
+        </div>
+        {error && (
+          <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={submitting} className="mt-1 h-12 rounded-lg bg-sage-700 font-semibold text-white transition-colors hover:bg-sage-800 disabled:opacity-60">
           {submitting ? 'Creating account...' : 'Create account'}
         </button>
       </form>
-      <p className="mt-4 text-sm">
-        Already have an account? <Link to="/login" className="text-emerald-700 hover:underline">Log in</Link>
-      </p>
-    </div>
+    </AuthLayout>
   );
 }
