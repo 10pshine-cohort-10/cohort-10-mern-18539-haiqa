@@ -51,7 +51,7 @@ sonar-project.properties
 
 ## Getting started
 
-You need Node.js 22 or newer and a MongoDB database (MongoDB Atlas works).
+You need Node.js ^22.18.0 or 24.11.0 or newer, and a MongoDB database (MongoDB Atlas works).
 
 ### Backend
 
@@ -66,7 +66,7 @@ Copy `backend/.env.example` to `backend/.env` and fill in the values:
 |---|---|
 | `PORT` | Port for the API, default `5000` |
 | `MONGODB_URI` | Your MongoDB connection string |
-| `MONGODB_TEST_URI` | A separate database for tests (tests delete its data) |
+| `MONGODB_TEST_URI` | A separate database for tests, whose name must contain `test`, for example `leafnote-test` (tests delete its data) |
 | `JWT_SECRET` | A long random secret for signing tokens |
 | `JWT_EXPIRES_IN` | How long a login lasts, for example `7d` |
 | `CLIENT_URL` | Frontend address, default `http://localhost:5173` |
@@ -79,6 +79,8 @@ npm run dev
 The API runs at http://localhost:5000/api. Check http://localhost:5000/api/health to see if it is connected to the database.
 
 ### Frontend
+
+Open a second terminal in the project root (not inside `backend`), then run:
 
 ```
 cd frontend
