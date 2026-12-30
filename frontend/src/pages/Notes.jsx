@@ -11,7 +11,6 @@ export default function Notes() {
   const [search, setSearch] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState(null);
-
   const requestKey = `${refreshKey}:${search}`;
   const loading = loadedKey !== requestKey;
 
@@ -71,10 +70,10 @@ export default function Notes() {
       <NoteForm submitLabel="Add note" onSubmit={handleCreate} />
       <SearchBar value={search} onChange={setSearch} />
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {loading && <p className="text-stone-500">Loading notes...</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
+      {loading && <p className="text-ink-muted">Loading notes...</p>}
       {!loading && notes.length === 0 && !error && (
-        <p className="text-stone-500">
+        <p className="text-ink-muted">
           {isSearching ? `No notes match "${search.trim()}".` : 'No notes yet. Write your first one above.'}
         </p>
       )}
