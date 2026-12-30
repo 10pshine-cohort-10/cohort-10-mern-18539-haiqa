@@ -8,7 +8,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "lint": "eslint .",
-    "test": "mocha"
+    "test": "mocha",
+    "test:coverage": "c8 --all --include=src --reporter=lcov --reporter=text mocha"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"
@@ -27,6 +28,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "c8": "^12.0.0",
     "chai": "^6.3.0",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",
