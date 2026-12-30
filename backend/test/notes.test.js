@@ -13,13 +13,6 @@ const { default: Note } = await import('../src/models/Note.js');
 
 const app = createApp();
 
-async function signUp(name, email) {
-  const res = await request(app)
-    .post('/api/auth/register')
-    .send({ name, email, password: 'secret123' });
-  return { token: res.body.token, id: res.body.user._id };
-}
-
 function dbName(uri) {
   const match = uri.match(/^mongodb(?:\+srv)?:\/\/[^/]+\/([^/?]*)/);
   if (!match) return '';
@@ -28,6 +21,13 @@ function dbName(uri) {
   } catch {
     return '';
   }
+}
+
+async function signUp(name, email) {
+  const res = await request(app)
+    .post('/api/auth/register')
+    .send({ name, email, password: 'secret123' });
+  return { token: res.body.token, id: res.body.user._id };
 }
 
 describe('Notes API', () => {
@@ -57,6 +57,7 @@ describe('Notes API', () => {
 
     await mongoose.connect(uri);
 
+    // Use the database name the driver really selected, not the text of the URI
     const testDb = mongoose.connection.name.toLowerCase();
     const mainDb = dbName(process.env.MONGODB_URI || '') || 'test';
     if (!testDb.includes('test') || testDb === mainDb) {
@@ -196,6 +197,46 @@ describe('Notes API', () => {
 
       expect(res.status).to.equal(404);
       expect(await Note.findById(bobNote._id)).to.not.equal(null);
+    });
+  });
+  describe('GET /api/notes?search=', () => {
+    beforeEach(async () => {
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Shopping list', content: 'Milk and eggs' });
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Ideas', content: 'Build a garden' });
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Maths (week 2)', content: '' });
+      await request(app)
+        .post('/api/notes')
+        .set('Authorization', `Bearer ${bob.token}`)
+        .send({ title: 'Bob shopping', content: 'Bread' });
+    });
+
+    async function search(term) {
+      const res = await asAlice(request(app).get('/api/notes').query({ search: term }));
+      return res.body.notes.map((note) => note.title);
+    }
+
+    it('finds notes by title', async () => {
+      expect(await search('shopping')).to.deep.equal(['Shopping list']);
+    });
+
+    it('finds notes by content', async () => {
+      expect(await search('garden')).to.deep.equal(['Ideas']);
+    });
+
+    it('ignores upper and lower case', async () => {
+      expect(await search('MILK')).to.deep.equal(['Shopping list']);
+    });
+
+    it("never returns someone else's notes", async () => {
+      expect(await search('bread')).to.deep.equal([]);
+    });
+
+    it('treats special characters as plain text', async () => {
+      expect(await search('(week')).to.deep.equal(['Maths (week 2)']);
+    });
+
+    it('returns all notes when the search is empty', async () => {
+      expect(await search('  ')).to.have.length(3);
     });
   });
 });
