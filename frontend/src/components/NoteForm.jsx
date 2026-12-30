@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import RichTextEditor from './RichTextEditor';
 
 export default function NoteForm({ initialNote, submitLabel, onSubmit, onCancel }) {
   const [title, setTitle] = useState(initialNote?.title ?? '');
@@ -37,15 +38,7 @@ export default function NoteForm({ initialNote, submitLabel, onSubmit, onCancel 
         aria-label="Title"
         className="rounded-lg border border-line bg-white px-3 py-2.5 text-lg font-semibold focus:border-sage-400 focus:outline-none focus:ring-2 focus:ring-sage-200 disabled:opacity-60"
       />
-      <textarea
-        placeholder="Write your note..."
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        rows={12}
-        disabled={saving}
-        aria-label="Content"
-        className="rounded-lg border border-line bg-white px-3 py-2.5 focus:border-sage-400 focus:outline-none focus:ring-2 focus:ring-sage-200 disabled:opacity-60"
-      />
+      <RichTextEditor value={content} onChange={setContent} disabled={saving} />
       {error && (
         <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">
           {error}

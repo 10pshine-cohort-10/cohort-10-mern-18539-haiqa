@@ -57,7 +57,6 @@ describe('Notes API', () => {
 
     await mongoose.connect(uri);
 
-    // Use the database name the driver really selected, not the text of the URI
     const testDb = mongoose.connection.name.toLowerCase();
     const mainDb = dbName(process.env.MONGODB_URI || '') || 'test';
     if (!testDb.includes('test') || testDb === mainDb) {
@@ -237,6 +236,33 @@ describe('Notes API', () => {
 
     it('returns all notes when the search is empty', async () => {
       expect(await search('  ')).to.have.length(3);
+    });
+  });
+  describe('rich text content', () => {
+    it('keeps formatting but removes scripts and unsafe links', async () => {
+      const res = await asAlice(request(app).post('/api/notes')).send({
+        title: 'Formatted',
+        content:
+          '<p><strong>Bold</strong> text</p><script>alert(1)</script><a href="javascript:alert(1)">bad</a>',
+      });
+
+      expect(res.status).to.equal(201);
+      expect(res.body.note.content).to.include('<strong>Bold</strong>');
+      expect(res.body.note.content).to.not.include('<script');
+      expect(res.body.note.content).to.not.include('javascript:');
+    });
+
+    it('searches the text, not the HTML tags', async () => {
+      await asAlice(request(app).post('/api/notes')).send({
+        title: 'Recipe',
+        content: '<p><strong>Mango</strong> smoothie</p>',
+      });
+
+      const byWord = await asAlice(request(app).get('/api/notes').query({ search: 'mango smoothie' }));
+      const byTag = await asAlice(request(app).get('/api/notes').query({ search: 'strong' }));
+
+      expect(byWord.body.notes).to.have.length(1);
+      expect(byTag.body.notes).to.have.length(0);
     });
   });
 });

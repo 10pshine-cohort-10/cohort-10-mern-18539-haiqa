@@ -4,6 +4,7 @@ import { Clock, FileText, Plus, Search } from 'lucide-react';
 import WelcomeBanner from '../components/WelcomeBanner';
 import useAuth from '../hooks/useAuth';
 import { fetchNotes } from '../api/notes';
+import { noteSnippet } from '../utils/noteText';
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -115,7 +116,7 @@ export default function Dashboard() {
                 className="block h-full rounded-xl border border-line bg-white/70 p-4 transition-colors hover:border-sage-300 hover:bg-white"
               >
                 <p className="truncate font-semibold text-ink">{note.title}</p>
-                <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{note.content || 'No content'}</p>
+                <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{noteSnippet(note.content) || 'No content'}</p>
                 <p className="mt-2 text-xs text-ink-muted">Updated {formatDate(note.updatedAt)}</p>
               </Link>
             </li>
