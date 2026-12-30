@@ -1,34 +1,76 @@
 import { useState } from 'react';
+import { Clock, Pencil, Trash2 } from 'lucide-react';
 
 export default function NoteCard({ note, onEdit, onDelete }) {
   const [confirming, setConfirming] = useState(false);
+  const updated = new Date(note.updatedAt).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
 
   return (
-    <article className="rounded-card border border-line bg-paper shadow-card p-4">
-      <h2 className="text-lg font-semibold">{note.title}</h2>
-      {note.content && <p className="mt-1 whitespace-pre-wrap text-ink">{note.content}</p>}
-      <p className="mt-2 text-xs text-ink-muted">
-        Updated {new Date(note.updatedAt).toLocaleString()}
-      </p>
-      <div className="mt-3 flex gap-3 text-sm">
-        <button type="button" onClick={onEdit} className="text-sage-700 hover:underline">
-          Edit
-        </button>
-        {confirming ? (
-          <>
-            <button type="button" onClick={onDelete} className="font-medium text-danger hover:underline">
-              Yes, delete
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-paper/95 shadow-card backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
+      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-linear-to-b from-sage-400 to-sage-700" />
+
+      <div className="flex flex-1 flex-col py-4 pr-4 pl-6">
+        <div className="flex items-start justify-between gap-3">
+          <button type="button" onClick={onEdit} className="min-w-0 text-left">
+            <h2 className="line-clamp-2 text-lg leading-snug font-bold text-ink group-hover:text-sage-800">
+              {note.title}
+            </h2>
+          </button>
+          <div className="-mt-1 -mr-1 flex shrink-0 items-center gap-0.5">
+            <button
+              type="button"
+              onClick={onEdit}
+              aria-label={`Edit ${note.title}`}
+              className="rounded-lg p-2 text-sage-700 hover:bg-sage-100"
+            >
+              <Pencil aria-hidden="true" className="size-4" />
             </button>
-            <button type="button" onClick={() => setConfirming(false)} className="text-ink-muted hover:underline">
+            <button
+              type="button"
+              onClick={() => setConfirming(true)}
+              aria-label={`Delete ${note.title}`}
+              className="rounded-lg p-2 text-danger hover:bg-danger-soft"
+            >
+              <Trash2 aria-hidden="true" className="size-4" />
+            </button>
+          </div>
+        </div>
+
+        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-sage-700">
+          <Clock aria-hidden="true" className="size-3.5" />
+          Updated {updated}
+        </p>
+
+        <div className="mt-3 max-h-32 flex-1 overflow-hidden border-t border-line pt-3">
+          {note.content ? (
+            <p className="line-clamp-5 text-sm whitespace-pre-wrap text-ink-muted">{note.content}</p>
+          ) : (
+            <p className="text-sm text-ink-muted italic">No content yet</p>
+          )}
+        </div>
+      </div>
+
+      {confirming && (
+        <div className="flex items-center justify-between gap-2 border-t border-danger/20 bg-danger-soft px-4 py-2.5 pl-6 text-sm">
+          <span className="font-medium whitespace-nowrap text-danger">Delete note?</span>
+          <div className="flex items-center gap-3">
+            <button type="button" onClick={() => setConfirming(false)} className="whitespace-nowrap text-ink-muted hover:underline">
               Keep it
             </button>
-          </>
-        ) : (
-          <button type="button" onClick={() => setConfirming(true)} className="text-danger hover:underline">
-            Delete
-          </button>
-        )}
-      </div>
+            <button
+              type="button"
+              onClick={onDelete}
+              className="rounded-md bg-danger px-3 py-1 font-medium whitespace-nowrap text-white hover:opacity-90"
+            >
+              Yes, delete
+            </button>
+          </div>
+        </div>
+      )}
     </article>
   );
 }
