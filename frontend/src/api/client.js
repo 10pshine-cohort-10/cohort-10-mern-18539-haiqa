@@ -13,8 +13,10 @@ export function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
 }
 
-export async function apiRequest(path, { method = 'GET', body } = {}) {
-  const headers = { 'Content-Type': 'application/json' };
+// body is sent as JSON. file is sent as it is (for uploads), with fileType as its Content-Type.
+// With asBlob the answer is returned as a Blob, for file downloads.
+export async function apiRequest(path, { method = 'GET', body, file, fileType, asBlob = false } = {}) {
+  const headers = { 'Content-Type': file ? fileType || file.type : 'application/json' };
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
 
@@ -23,11 +25,13 @@ export async function apiRequest(path, { method = 'GET', body } = {}) {
     response = await fetch(`${API_URL}${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: file ?? (body ? JSON.stringify(body) : undefined),
     });
   } catch {
     throw new Error('Could not reach the server. Is the backend running?');
   }
+
+  if (asBlob && response.ok) return response.blob();
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {

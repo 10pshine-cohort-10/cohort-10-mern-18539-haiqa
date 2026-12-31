@@ -1,5 +1,5 @@
 import { apiRequest, saveToken, clearToken } from '../src/api/client';
-import { fetchNotes } from '../src/api/notes';
+import { fetchNotes, exportNotes, importNotes } from '../src/api/notes';
 
 function mockFetch(status, body) {
   global.fetch = jest.fn().mockResolvedValue({
@@ -44,6 +44,38 @@ describe('API client', () => {
 
     await fetchNotes('  milk & eggs ');
 
-    expect(global.fetch.mock.calls[0][0]).toMatch(/\/notes\?search=milk%20%26%20eggs$/);
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/notes\?search=milk\+%26\+eggs$/);
+  });
+
+  it('adds sort and filter options only when they are not the default', async () => {
+    mockFetch(200, { notes: [] });
+
+    await fetchNotes('', { sort: 'title', period: 'week' });
+    await fetchNotes('', { sort: 'newest', period: 'all' });
+
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/notes\?sort=title&period=week$/);
+    expect(global.fetch.mock.calls[1][0]).toMatch(/\/notes$/);
+  });
+
+  it('uploads a Word file with its name as the title', async () => {
+    mockFetch(201, { imported: 3 });
+    const file = new File(['docx'], 'Meeting notes.docx');
+
+    const imported = await importNotes(file);
+
+    const [url, options] = global.fetch.mock.calls[0];
+    expect(imported).toBe(3);
+    expect(url).toMatch(/\/notes\/import\?title=Meeting%20notes$/);
+    expect(options.body).toBe(file);
+    expect(options.headers['Content-Type']).toBe(
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    );
+  });
+
+  it('downloads the export as a file', async () => {
+    const blob = new Blob(['docx']);
+    global.fetch = jest.fn().mockResolvedValue({ ok: true, status: 200, blob: () => Promise.resolve(blob) });
+
+    await expect(exportNotes()).resolves.toBe(blob);
   });
 });

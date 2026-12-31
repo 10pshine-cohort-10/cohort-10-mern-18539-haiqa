@@ -1,132 +1,65 @@
 # Leafnote
 
-Leafnote is a full-stack notes app built with the MERN stack. Each user signs up, logs in and manages their own private notes with a rich text editor.
+Leafnote is a simple, calm notes app. You sign up, log in and keep your own private notes. You can format them with headings, lists and bold text, search through them, and download them as a Word file whenever you want.
 
-## Features
+I built it with the MERN stack: MongoDB, Express, React and Node.js.
 
-- Sign up, log in and log out with JWT authentication
-- Every note belongs to one user, and nobody else can read or change it
-- Create, edit and delete notes with a rich text editor (bold, italic, headings, lists, quotes)
-- Search notes by title or content
-- Dashboard with note stats and recent notes
-- Profile page with editable details (name, phone, date of birth, about me) and password change
-- Logging of requests, errors and user actions with Pino
-- Global error handling middleware with clear error messages
-- Input validation and HTML sanitizing on the server
-- Backend tests with Mocha, Chai and Supertest, and frontend tests with Jest and React Testing Library
-- Code quality analysis with SonarQube
+## What it can do
 
-## Tech stack
+You create an account and log in with your email and password. Your login is kept with a JWT token and your password is stored hashed with bcrypt.
 
-| Part | Tools |
-|---|---|
-| Frontend | React 19, Vite, Tailwind CSS, React Router, Tiptap, DOMPurify |
-| Backend | Node.js, Express 5, Mongoose, JWT, bcrypt, sanitize-html |
-| Database | MongoDB Atlas |
-| Logging | Pino, pino-http |
-| Testing | Mocha, Chai, Supertest, c8, Jest, React Testing Library |
-| Quality | ESLint, SonarQube |
+Once you're in, the sidebar takes you to three places. The dashboard shows how many notes you have, how many you edited this week and your most recent ones. My notes shows every note as a card. From there you can write a new one, edit or delete it, search by title or content and sort by newest, oldest or A to Z. My profile shows your details. You can add a phone number, date of birth, a short line about yourself and change your password.
 
-## Project structure
+Notes use a rich text editor, so bold, italics, headings, lists and quotes all work. The server cleans the HTML before saving and the browser cleans it again before showing it, so nobody can sneak a script into a note.
 
-```
-backend/
-  src/
-    config/        database and logger setup
-    controllers/   request handlers for auth and notes
-    middleware/    auth check, validation, error handler
-    models/        User and Note schemas
-    routes/        API routes
-    utils/         token and HTML sanitizing helpers
-  test/            Mocha tests
-frontend/
-  src/
-    api/           API calls
-    components/    reusable UI parts
-    context/       login state
-    pages/         Login, Signup, Dashboard, Notes, Note editor, Profile
-  test/            Jest tests
-sonar-project.properties
-```
+You can export all your notes to one Word (.docx) file, with each note starting on a new page. You can also import a Word file: every Heading 1 in it becomes a new note, and a document without headings comes in as one note named after the file. Formatting like bold, headings and lists is kept both ways.
 
-## Getting started
+Every note belongs to exactly one person. Even if someone guesses a note's id, they get "not found" instead of your note.
 
-You need Node.js ^22.18.0 or 24.11.0 or newer, and a MongoDB database (MongoDB Atlas works).
+Behind the scenes, Pino logs every request, every error and things like logins, imports and password changes. A global error handler makes sure the app always answers with a clear message instead of crashing.
 
-### Backend
+## How it's built
 
-```
-cd backend
-npm install
-```
+The `backend` folder is an Express 5 API. It has controllers for auth and notes, middleware for checking tokens and validating input, Mongoose models for users and notes, and the error handler and logger setup.
 
-Copy `backend/.env.example` to `backend/.env` and fill in the values:
+The backend uses html-to-docx to build Word files and mammoth to read them.
 
-| Variable | What it is |
-|---|---|
-| `PORT` | Port for the API, default `5000` |
-| `MONGODB_URI` | Your MongoDB connection string |
-| `MONGODB_TEST_URI` | A separate database for tests, whose name must contain `test`, for example `leafnote-test` (tests delete its data) |
-| `JWT_SECRET` | A long random secret for signing tokens |
-| `JWT_EXPIRES_IN` | How long a login lasts, for example `7d` |
-| `CLIENT_URL` | Frontend address, default `http://localhost:5173` |
-| `LOG_LEVEL` | Pino log level, for example `info` |
+The `frontend` folder is a React 19 app made with Vite and styled with Tailwind CSS. React Router handles the pages, Tiptap powers the editor, and DOMPurify cleans note HTML in the browser.
 
-```
-npm run dev
-```
+## Running it on your machine
 
-The API runs at http://localhost:5000/api. Check http://localhost:5000/api/health to see if it is connected to the database.
+You'll need Node.js ^22.18.0 or 24.11.0 or newer, and a MongoDB database. A free MongoDB Atlas cluster works fine.
 
-### Frontend
+Start with the backend. Go into the `backend` folder and run `npm install`. Then copy `.env.example` to `.env` and fill it in:
 
-Open a second terminal in the project root (not inside `backend`), then run:
+- `MONGODB_URI` is your database connection string.
+- `MONGODB_TEST_URI` is a second, separate database for tests, because the tests clear it. Its name must contain `test`, for example `leafnote-test`.
+- `JWT_SECRET` should be a long random string. `node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"` makes a good one.
 
-```
-cd frontend
-npm install
-npm run dev
-```
+The other values can stay as they are. Run `npm run dev`, and the API starts at http://localhost:5000/api. Visiting http://localhost:5000/api/health tells you whether it's connected to the database.
 
-The app opens at http://localhost:5173. If your API runs somewhere else, copy `frontend/.env.example` to `frontend/.env` and change `VITE_API_URL`.
+Then the frontend. Open a second terminal in the project root (not inside `backend`), go into `frontend`, run `npm install` and then `npm run dev`, and open http://localhost:5173.
 
-## API
+## The API
 
-All note and profile routes need the header `Authorization: Bearer <token>`.
+Everything lives under `/api`. Signing up is `POST /auth/register` and logging in is `POST /auth/login`. Both give you back a token.
 
-| Method | Route | What it does |
-|---|---|---|
-| GET | `/api/health` | Server and database status |
-| POST | `/api/auth/register` | Create an account |
-| POST | `/api/auth/login` | Log in and get a token |
-| GET | `/api/auth/me` | Get the logged-in user |
-| PUT | `/api/auth/profile` | Update name, bio, phone, date of birth |
-| PUT | `/api/auth/password` | Change password |
-| GET | `/api/notes?search=` | List your notes, with optional search |
-| POST | `/api/notes` | Create a note |
-| GET | `/api/notes/:id` | Get one note |
-| PUT | `/api/notes/:id` | Update a note |
-| DELETE | `/api/notes/:id` | Delete a note |
+Every other route needs that token in an `Authorization: Bearer <token>` header:
 
-## Tests
+- `GET /auth/me` returns who you are.
+- `PUT /auth/profile` updates your details.
+- `PUT /auth/password` changes your password.
 
-| Command | Folder | What it runs |
-|---|---|---|
-| `npm test` | backend | Mocha API tests (needs `MONGODB_TEST_URI`) |
-| `npm run test:coverage` | backend | Same tests with a coverage report |
-| `npm test` | frontend | Jest component tests |
-| `npm run test:coverage` | frontend | Same tests with a coverage report |
-| `npm run lint` | both | ESLint |
+Notes are at `/notes`. `GET` lists them and accepts `search`, `sort` (`newest`, `oldest` or `title`) and `period` (`week` or `month`). `POST` creates one. `GET`, `PUT` and `DELETE` on `/notes/:id` read, update and delete a single note. `GET /notes/export` downloads all your notes as a Word file and `GET /notes/:id/export` downloads one note. `POST /notes/import` takes a Word file (sent as the request body) and turns it into notes.
 
-## SonarQube
+## Tests and code quality
 
-1. Start SonarQube on your computer, for example with Docker: `docker run -d --name sonarqube -p 9000:9000 sonarqube:community`
-2. Open http://localhost:9000, log in, create a local project with the key `leafnote` and generate a token
-3. Run `npm run test:coverage` in both `backend` and `frontend`
-4. From the project root, set the token as the `SONAR_TOKEN` environment variable and run `npx @sonar/scan`
+The backend is tested with Mocha, Chai and Supertest, which run real requests against a test database. In `backend`, run `npm test`, or `npm run test:coverage` for a coverage report.
 
-The settings are in `sonar-project.properties`.
+The frontend is tested with Jest and React Testing Library, which click and type through the pages like a user would. In `frontend`, run `npm test`, or `npm run test:coverage`.
 
-## Note
+Both folders also have `npm run lint` for ESLint.
 
-Parts of this project were built with AI help, as allowed by the mentor.
+For SonarQube, start a local SonarQube server (for example `docker run -d --name sonarqube -p 9000:9000 sonarqube:community`). Create a project with the key `leafnote` and generate a token. Then make fresh coverage reports in both folders, and from the project root run `npx @sonar/scan` with the token set in the `SONAR_TOKEN` environment variable. The settings live in `sonar-project.properties`.
+
+

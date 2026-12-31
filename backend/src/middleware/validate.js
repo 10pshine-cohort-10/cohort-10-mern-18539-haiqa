@@ -134,3 +134,17 @@ export function validateNoteUpdate(req, res, next) {
   if (errors.length > 0) return sendErrors(res, errors);
   next();
 }
+
+export const MAX_IMPORT_NOTES = 500;
+
+// A .docx file is a zip archive, and every zip file starts with the bytes "PK".
+export function validateImportFile(req, res, next) {
+  const file = req.body;
+  if (!Buffer.isBuffer(file) || file.length === 0) {
+    return sendErrors(res, ['Send a Word (.docx) file to import']);
+  }
+  if (file.subarray(0, 2).toString() !== 'PK') {
+    return sendErrors(res, ['Only Word (.docx) files can be imported']);
+  }
+  next();
+}
