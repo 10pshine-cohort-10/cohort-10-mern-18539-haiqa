@@ -3,6 +3,7 @@ import { expect } from 'chai';
 import request from 'supertest';
 import mongoose from 'mongoose';
 import HTMLtoDOCX from '@turbodocx/html-to-docx';
+import JSZip from 'jszip';
 
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
@@ -286,17 +287,23 @@ describe('Notes API', () => {
     it('filters notes edited in the last week', async () => {
       const recent = await createNoteFor(alice, 'Recent');
       const old = await createNoteFor(alice, 'Old');
-      const longAgo = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+      const ancient = await createNoteFor(alice, 'Ancient');
+      const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+      const fortyDaysAgo = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
       await Note.collection.updateOne(
         { _id: new mongoose.Types.ObjectId(old._id) },
-        { $set: { updatedAt: longAgo } },
+        { $set: { updatedAt: twentyDaysAgo } },
+      );
+      await Note.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(ancient._id) },
+        { $set: { updatedAt: fortyDaysAgo } },
       );
 
       const week = await asAlice(request(app).get('/api/notes?period=week'));
       const month = await asAlice(request(app).get('/api/notes?period=month'));
 
       expect(week.body.notes.map((n) => n._id)).to.deep.equal([recent._id]);
-      expect(month.body.notes).to.have.length(2);
+      expect(month.body.notes.map((n) => n._id).sort()).to.deep.equal([recent._id, old._id].sort());
     });
 
     it('ignores unknown sort and period values', async () => {
@@ -387,6 +394,19 @@ describe('Notes API', () => {
       expect(brokenZip.status).to.equal(400);
       expect(brokenZip.body.message).to.equal('This file could not be read as a Word document');
       expect(noFile.status).to.equal(400);
+      expect(await Note.countDocuments()).to.equal(0);
+    });
+
+    it('rejects a Word file that expands to a huge size', async () => {
+      const zip = new JSZip();
+      zip.file('[Content_Types].xml', '<Types/>');
+      zip.file('word/document.xml', 'a'.repeat(25 * 1024 * 1024));
+      const bomb = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+
+      const res = await importWord(bomb);
+
+      expect(bomb.length).to.be.lessThan(1024 * 1024);
+      expect(res.status).to.equal(400);
       expect(await Note.countDocuments()).to.equal(0);
     });
 

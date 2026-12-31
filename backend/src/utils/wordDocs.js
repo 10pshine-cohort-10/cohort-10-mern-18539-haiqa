@@ -1,5 +1,6 @@
 import HTMLtoDOCX from '@turbodocx/html-to-docx';
 import mammoth from 'mammoth';
+import JSZip from 'jszip';
 import { htmlToPlainText } from './sanitizeContent.js';
 
 export const DOCX_MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -14,7 +15,6 @@ function escapeHtml(text) {
     .replace(/"/g, '&quot;');
 }
 
-// In the Word file each note title is Heading 1, so headings inside a note move down one level.
 function shiftHeadings(html, step) {
   return String(html || '').replace(/<(\/?)h([1-6])(\s[^>]*)?>/gi, (tag, slash, level, attrs = '') => {
     const next = Math.min(Math.max(Number(level) + step, 1), 6);
@@ -32,9 +32,22 @@ export async function notesToDocx(notes, title = 'Leafnote notes') {
 
 const STYLE_MAP = ['u => u', "p[style-name='Quote'] => blockquote > p:fresh"];
 
-// Every Heading 1 in the file starts a new note. Text before the first heading becomes a note
-// named after the file, so a normal Word document with no headings is imported as one note.
+const MAX_UNZIPPED_BYTES = 20 * 1024 * 1024; 
+async function assertDocxIsSmallEnough(buffer) {
+  const zip = await JSZip.loadAsync(buffer);
+  let total = 0;
+  for (const entry of Object.values(zip.files)) {
+    if (entry.dir) continue;
+    const bytes = await entry.async('uint8array');
+    total += bytes.length;
+    if (total > MAX_UNZIPPED_BYTES) {
+      throw new Error('This Word file is too large to import');
+    }
+  }
+}
+
 export async function docxToNotes(buffer, fallbackTitle = 'Imported note') {
+  await assertDocxIsSmallEnough(buffer);
   const { value: html } = await mammoth.convertToHtml({ buffer }, { styleMap: STYLE_MAP });
   const parts = html.split(/(<h1[^>]*>[\s\S]*?<\/h1>)/i);
   const notes = [];
