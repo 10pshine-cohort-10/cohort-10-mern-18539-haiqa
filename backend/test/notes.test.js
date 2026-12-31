@@ -397,16 +397,21 @@ describe('Notes API', () => {
       expect(await Note.countDocuments()).to.equal(0);
     });
 
-    it('rejects a Word file that expands to a huge size', async () => {
-      const zip = new JSZip();
-      zip.file('[Content_Types].xml', '<Types/>');
-      zip.file('word/document.xml', 'a'.repeat(25 * 1024 * 1024));
-      const bomb = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+    it('rejects a Word file that expands to a huge size, but accepts the same file without it', async () => {
+      const valid = await notesToDocx([{ title: 'Small', content: '<p>Hello</p>' }]);
 
-      const res = await importWord(bomb);
+      const zip = await JSZip.loadAsync(valid);
+      zip.file('word/padding.bin', 'a'.repeat(25 * 1024 * 1024));
+      const bloated = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
 
-      expect(bomb.length).to.be.lessThan(1024 * 1024);
-      expect(res.status).to.equal(400);
+      const okRes = await importWord(valid);
+      expect(okRes.status).to.equal(201);
+      await Note.deleteMany({});
+
+      const bloatedRes = await importWord(bloated);
+
+      expect(bloated.length).to.be.lessThan(1024 * 1024);
+      expect(bloatedRes.status).to.equal(400);
       expect(await Note.countDocuments()).to.equal(0);
     });
 
