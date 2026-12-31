@@ -1,12 +1,13 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Notes from '../src/pages/Notes';
-import { fetchNotes, deleteNote } from '../src/api/notes';
+import { fetchNotes, deleteNote, updateNote } from '../src/api/notes';
 import { renderWithAuth } from './renderWithAuth';
 
 jest.mock('../src/api/notes', () => ({
   fetchNotes: jest.fn(),
   deleteNote: jest.fn(),
+  updateNote: jest.fn(),
   exportNotes: jest.fn(),
   importNotes: jest.fn(),
 }));
@@ -27,7 +28,7 @@ describe('Notes page', () => {
 
     expect(await screen.findByRole('heading', { name: 'Shopping list' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Ideas' })).toBeInTheDocument();
-    expect(fetchNotes).toHaveBeenCalledWith('', { sort: 'newest', period: 'all' });
+    expect(fetchNotes).toHaveBeenCalledWith('', { sort: 'newest', period: 'all', color: 'all' });
   });
 
   it('shows a friendly message when there are no notes', async () => {
@@ -45,7 +46,7 @@ describe('Notes page', () => {
 
     await user.type(screen.getByRole('searchbox', { name: 'Search notes' }), 'milk');
 
-    await waitFor(() => expect(fetchNotes).toHaveBeenLastCalledWith('milk', { sort: 'newest', period: 'all' }));
+    await waitFor(() => expect(fetchNotes).toHaveBeenLastCalledWith('milk', { sort: 'newest', period: 'all', color: 'all' }));
   });
 
   it('removes a note after it is deleted', async () => {
@@ -76,9 +77,26 @@ describe('Notes page', () => {
     await screen.findByRole('heading', { name: 'Ideas' });
 
     await user.selectOptions(screen.getByLabelText('Sort by'), 'title');
-    await waitFor(() => expect(fetchNotes).toHaveBeenLastCalledWith('', { sort: 'title', period: 'all' }));
+    await waitFor(() => expect(fetchNotes).toHaveBeenLastCalledWith('', { sort: 'title', period: 'all', color: 'all' }));
 
     await user.selectOptions(screen.getByLabelText('Edited'), 'week');
-    await waitFor(() => expect(fetchNotes).toHaveBeenLastCalledWith('', { sort: 'title', period: 'week' }));
+    await waitFor(() => expect(fetchNotes).toHaveBeenLastCalledWith('', { sort: 'title', period: 'week', color: 'all' }));
+
+    await user.selectOptions(screen.getByLabelText('Colour'), 'blue');
+    await waitFor(() => expect(fetchNotes).toHaveBeenLastCalledWith('', { sort: 'title', period: 'week', color: 'blue' }));
+  });
+
+  it('pins a note and loads the list again so it moves to the top', async () => {
+    const user = userEvent.setup();
+    fetchNotes.mockResolvedValue(notes);
+    updateNote.mockResolvedValue({ ...notes[1], pinned: true });
+    renderWithAuth(<Notes />, { path: '/notes' });
+    await screen.findByRole('heading', { name: 'Ideas' });
+    const callsBefore = fetchNotes.mock.calls.length;
+
+    await user.click(screen.getByRole('button', { name: 'Pin Ideas' }));
+
+    expect(updateNote).toHaveBeenCalledWith('2', { pinned: true });
+    await waitFor(() => expect(fetchNotes.mock.calls.length).toBeGreaterThan(callsBefore));
   });
 });

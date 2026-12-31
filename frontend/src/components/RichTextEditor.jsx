@@ -2,9 +2,16 @@ import { useEffect, useRef } from 'react';
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Placeholder } from '@tiptap/extensions';
+import { TaskItem, TaskList } from '@tiptap/extension-list';
 import EditorToolbar from './EditorToolbar';
 
-const TRACKED = ['bold', 'italic', 'underline', 'bulletList', 'orderedList', 'blockquote'];
+const TRACKED = ['bold', 'italic', 'underline', 'bulletList', 'orderedList', 'taskList', 'blockquote'];
+const WORDS_PER_MINUTE = 200;
+
+function countWords(text) {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
 
 function toolbarSnapshot(editor) {
   if (!editor) return null;
@@ -13,6 +20,7 @@ function toolbarSnapshot(editor) {
     headings: [1, 2].map((level) => editor.isActive('heading', { level })),
     canUndo: editor.can().undo(),
     canRedo: editor.can().redo(),
+    words: countWords(editor.getText({ blockSeparator: ' ' })),
   };
 }
 
@@ -26,6 +34,8 @@ export default function RichTextEditor({ value, onChange, label = 'Note content'
         link: false,
         trailingNode: false,
       }),
+      TaskList,
+      TaskItem.configure({ nested: true }),
       Placeholder.configure({ placeholder: 'Write your note...' }),
     ],
     content: value,
@@ -45,7 +55,8 @@ export default function RichTextEditor({ value, onChange, label = 'Note content'
     },
   });
 
-  useEditorState({ editor, selector: ({ editor: current }) => toolbarSnapshot(current) });
+  const snapshot = useEditorState({ editor, selector: ({ editor: current }) => toolbarSnapshot(current) });
+  const words = snapshot?.words ?? 0;
 
   useEffect(() => {
     if (!editor) return;
@@ -70,6 +81,10 @@ export default function RichTextEditor({ value, onChange, label = 'Note content'
     >
       <EditorToolbar editor={editor} />
       <EditorContent editor={editor} />
+      <p aria-live="polite" className="border-t border-line px-3 py-1.5 text-right text-xs text-ink-muted">
+        {words} {words === 1 ? 'word' : 'words'}
+        {words > 0 && ` · ${Math.ceil(words / WORDS_PER_MINUTE)} min read`}
+      </p>
     </div>
   );
 }

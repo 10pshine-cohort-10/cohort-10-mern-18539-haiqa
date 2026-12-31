@@ -51,4 +51,39 @@ describe('NoteCard', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
     expect(onDelete).toHaveBeenCalledTimes(1);
   });
+
+  it('shows the note colour on the card', () => {
+    const { container } = render(<NoteCard note={{ ...note, color: 'pink' }} onEdit={jest.fn()} onDelete={jest.fn()} />);
+
+    expect(container.querySelector('article')).toHaveClass('bg-rose-50/90');
+  });
+
+  it('pins and unpins a note', async () => {
+    const user = userEvent.setup();
+    const onTogglePin = jest.fn();
+    const { rerender } = render(<NoteCard note={note} onEdit={jest.fn()} onDelete={jest.fn()} onTogglePin={onTogglePin} />);
+
+    await user.click(screen.getByRole('button', { name: 'Pin Shopping list' }));
+    expect(onTogglePin).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Pinned')).not.toBeInTheDocument();
+
+    rerender(
+      <NoteCard note={{ ...note, pinned: true }} onEdit={jest.fn()} onDelete={jest.fn()} onTogglePin={onTogglePin} />,
+    );
+    expect(screen.getByText('Pinned')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Unpin Shopping list' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('shows ticked checklist items', () => {
+    const checklist = {
+      ...note,
+      content:
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>Milk</p></li>' +
+        '<li data-type="taskItem" data-checked="false"><p>Eggs</p></li></ul>',
+    };
+    const { container } = render(<NoteCard note={checklist} onEdit={jest.fn()} onDelete={jest.fn()} />);
+
+    expect(container.querySelectorAll('li[data-checked="true"]')).toHaveLength(1);
+    expect(screen.getByText('Eggs')).toBeInTheDocument();
+  });
 });

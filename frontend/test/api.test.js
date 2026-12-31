@@ -50,10 +50,10 @@ describe('API client', () => {
   it('adds sort and filter options only when they are not the default', async () => {
     mockFetch(200, { notes: [] });
 
-    await fetchNotes('', { sort: 'title', period: 'week' });
+    await fetchNotes('', { sort: 'title', period: 'week', color: 'blue' });
     await fetchNotes('', { sort: 'newest', period: 'all' });
 
-    expect(global.fetch.mock.calls[0][0]).toMatch(/\/notes\?sort=title&period=week$/);
+    expect(global.fetch.mock.calls[0][0]).toMatch(/\/notes\?sort=title&period=week&color=blue$/);
     expect(global.fetch.mock.calls[1][0]).toMatch(/\/notes$/);
   });
 

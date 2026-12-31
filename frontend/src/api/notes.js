@@ -1,10 +1,11 @@
 import { apiRequest } from './client';
 
-export async function fetchNotes(search = '', { sort = 'newest', period = 'all' } = {}) {
+export async function fetchNotes(search = '', { sort = 'newest', period = 'all', color = 'all' } = {}) {
   const params = new URLSearchParams();
   if (search.trim()) params.set('search', search.trim());
   if (sort !== 'newest') params.set('sort', sort);
   if (period !== 'all') params.set('period', period);
+  if (color !== 'all') params.set('color', color);
   const query = params.toString();
   const data = await apiRequest(`/notes${query ? `?${query}` : ''}`);
   return data.notes;

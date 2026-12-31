@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import DOMPurify from 'dompurify';
-import { Clock, Pencil, Trash2 } from 'lucide-react';
+import { Clock, Pencil, Pin, PinOff, Trash2 } from 'lucide-react';
+import { noteColor } from '../utils/noteColors';
 
-export default function NoteCard({ note, onEdit, onDelete }) {
+export default function NoteCard({ note, onEdit, onDelete, onTogglePin }) {
+  const color = noteColor(note.color);
   const [confirming, setConfirming] = useState(false);
   const updated = new Date(note.updatedAt).toLocaleDateString(undefined, {
     day: 'numeric',
@@ -11,8 +13,12 @@ export default function NoteCard({ note, onEdit, onDelete }) {
   });
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-line bg-paper/95 shadow-card backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover">
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-linear-to-b from-sage-400 to-sage-700" />
+    <article
+      className={`group relative flex h-full flex-col overflow-hidden rounded-card border shadow-card backdrop-blur transition duration-200 hover:-translate-y-0.5 hover:shadow-card-hover ${color.tint} ${
+        note.pinned ? 'border-sage-300' : 'border-line'
+      }`}
+    >
+      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${color.stripe}`} />
 
       <div className="flex flex-1 flex-col py-4 pr-4 pl-6">
         <div className="flex items-start justify-between gap-3">
@@ -22,6 +28,22 @@ export default function NoteCard({ note, onEdit, onDelete }) {
             </h2>
           </button>
           <div className="-mt-1 -mr-1 flex shrink-0 items-center gap-0.5">
+            {onTogglePin && (
+              <button
+                type="button"
+                onClick={onTogglePin}
+                aria-label={`${note.pinned ? 'Unpin' : 'Pin'} ${note.title}`}
+                aria-pressed={Boolean(note.pinned)}
+                title={note.pinned ? 'Unpin' : 'Pin to top'}
+                className={`rounded-lg p-2 hover:bg-sage-100 ${note.pinned ? 'text-sage-700' : 'text-ink-muted'}`}
+              >
+                {note.pinned ? (
+                  <PinOff aria-hidden="true" className="size-4" />
+                ) : (
+                  <Pin aria-hidden="true" className="size-4" />
+                )}
+              </button>
+            )}
             <button
               type="button"
               onClick={onEdit}
@@ -41,9 +63,17 @@ export default function NoteCard({ note, onEdit, onDelete }) {
           </div>
         </div>
 
-        <p className="mt-1 flex items-center gap-1.5 text-xs font-medium text-sage-700">
-          <Clock aria-hidden="true" className="size-3.5" />
-          Updated {updated}
+        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-medium text-sage-700">
+          <span className="flex items-center gap-1.5">
+            <Clock aria-hidden="true" className="size-3.5" />
+            Updated {updated}
+          </span>
+          {note.pinned && (
+            <span className="flex items-center gap-1 rounded-full bg-sage-100 px-2 py-0.5 text-sage-800">
+              <Pin aria-hidden="true" className="size-3" />
+              Pinned
+            </span>
+          )}
         </p>
 
         <div className="mt-3 max-h-32 flex-1 overflow-hidden border-t border-line pt-3">

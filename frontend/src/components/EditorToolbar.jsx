@@ -4,6 +4,7 @@ import {
   Heading2,
   Italic,
   List,
+  ListChecks,
   ListOrdered,
   Quote,
   Redo2,
@@ -56,6 +57,7 @@ export default function EditorToolbar({ editor }) {
       active: ['orderedList'],
       run: () => chain().toggleOrderedList().run(),
     },
+    { label: 'Checklist', icon: ListChecks, active: ['taskList'], run: () => chain().toggleTaskList().run() },
     { label: 'Quote', icon: Quote, active: ['blockquote'], run: () => chain().toggleBlockquote().run() },
   ];
 

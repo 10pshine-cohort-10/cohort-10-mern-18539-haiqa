@@ -6,7 +6,7 @@ import SearchBar from '../components/SearchBar';
 import WelcomeBanner from '../components/WelcomeBanner';
 import NoteFilters from '../components/NoteFilters';
 import ImportExport from '../components/ImportExport';
-import { fetchNotes, deleteNote } from '../api/notes';
+import { fetchNotes, deleteNote, updateNote } from '../api/notes';
 
 export default function Notes() {
   const navigate = useNavigate();
@@ -15,16 +15,18 @@ export default function Notes() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState('newest');
   const [period, setPeriod] = useState('all');
+  const [color, setColor] = useState('all');
   const [reloadKey, setReloadKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState(null);
 
-  const requestKey = `${reloadKey}:${search}:${sort}:${period}`;
+  // Loading means the latest requested list has not finished yet
+  const requestKey = `${reloadKey}:${search}:${sort}:${period}:${color}`;
   const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     let ignore = false;
     const timer = setTimeout(() => {
-      fetchNotes(search, { sort, period })
+      fetchNotes(search, { sort, period, color })
         .then((result) => {
           if (!ignore) {
             setNotes(result);
@@ -43,20 +45,31 @@ export default function Notes() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [search, sort, period, reloadKey, requestKey]);
+  }, [search, sort, period, color, reloadKey, requestKey]);
 
   async function handleDelete(id) {
     setError('');
     try {
       await deleteNote(id);
       setNotes((current) => current.filter((n) => n._id !== id));
+      // Refetch so an older response cannot bring the deleted note back
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
     }
   }
 
-  const isFiltering = search.trim().length > 0 || period !== 'all';
+  async function handleTogglePin(note) {
+    setError('');
+    try {
+      await updateNote(note._id, { pinned: !note.pinned });
+      setReloadKey((key) => key + 1);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const isFiltering = search.trim().length > 0 || period !== 'all' || color !== 'all';
 
   return (
     <div className="flex flex-col gap-5">
@@ -73,7 +86,14 @@ export default function Notes() {
 
       <SearchBar value={search} onChange={setSearch} />
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <NoteFilters sort={sort} period={period} onSortChange={setSort} onPeriodChange={setPeriod} />
+        <NoteFilters
+          sort={sort}
+          period={period}
+          color={color}
+          onSortChange={setSort}
+          onPeriodChange={setPeriod}
+          onColorChange={setColor}
+        />
         <ImportExport onImported={() => setReloadKey((key) => key + 1)} />
       </div>
 
@@ -92,6 +112,7 @@ export default function Notes() {
               note={note}
               onEdit={() => navigate(`/notes/${note._id}/edit`, { state: { from: '/notes' } })}
               onDelete={() => handleDelete(note._id)}
+              onTogglePin={() => handleTogglePin(note)}
             />
           </li>
         ))}

@@ -315,6 +315,77 @@ describe('Notes API', () => {
     });
   });
 
+  describe('colours, pinning and checklists', () => {
+    it('gives new notes the green colour and lets you pick another', async () => {
+      const plain = await createNoteFor(alice, 'Plain');
+      const res = await asAlice(request(app).post('/api/notes')).send({ title: 'Blue one', color: 'blue' });
+
+      expect(plain.color).to.equal('green');
+      expect(plain.pinned).to.equal(false);
+      expect(res.status).to.equal(201);
+      expect(res.body.note.color).to.equal('blue');
+    });
+
+    it('rejects an unknown colour or a pinned value that is not true or false', async () => {
+      const note = await createNoteFor(alice);
+
+      const badColor = await asAlice(request(app).put(`/api/notes/${note._id}`)).send({ color: 'orange' });
+      const badPinned = await asAlice(request(app).put(`/api/notes/${note._id}`)).send({ pinned: 'yes' });
+
+      expect(badColor.status).to.equal(400);
+      expect(badColor.body.errors[0]).to.include('Color must be one of');
+      expect(badPinned.status).to.equal(400);
+      expect(badPinned.body.errors).to.include('Pinned must be true or false');
+    });
+
+    it('lists pinned notes first, whatever the sort', async () => {
+      await createNoteFor(alice, 'Apple');
+      const banana = await createNoteFor(alice, 'Banana');
+      await createNoteFor(alice, 'Cherry');
+      await asAlice(request(app).put(`/api/notes/${banana._id}`)).send({ pinned: true });
+
+      const byTitle = await asAlice(request(app).get('/api/notes?sort=title'));
+      const newest = await asAlice(request(app).get('/api/notes'));
+
+      expect(byTitle.body.notes.map((n) => n.title)).to.deep.equal(['Banana', 'Apple', 'Cherry']);
+      expect(newest.body.notes[0].title).to.equal('Banana');
+    });
+
+    it('does not change the edited time when a note is only pinned', async () => {
+      const note = await createNoteFor(alice);
+
+      const res = await asAlice(request(app).put(`/api/notes/${note._id}`)).send({ pinned: true });
+
+      expect(res.status).to.equal(200);
+      expect(res.body.note.pinned).to.equal(true);
+      expect(res.body.note.updatedAt).to.equal(note.updatedAt);
+    });
+
+    it('filters notes by colour', async () => {
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Work', color: 'blue' });
+      await asAlice(request(app).post('/api/notes')).send({ title: 'Home', color: 'pink' });
+
+      const blue = await asAlice(request(app).get('/api/notes?color=blue'));
+      const unknown = await asAlice(request(app).get('/api/notes?color=orange'));
+
+      expect(blue.body.notes.map((n) => n.title)).to.deep.equal(['Work']);
+      expect(unknown.body.notes).to.have.length(2);
+    });
+
+    it('keeps checklists and whether each item is ticked', async () => {
+      const content =
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="true">' +
+        '<label><input type="checkbox" checked></label><div><p>Milk</p></div></li></ul>';
+
+      const res = await asAlice(request(app).post('/api/notes')).send({ title: 'List', content });
+
+      expect(res.body.note.content).to.equal(
+        '<ul data-type="taskList"><li data-type="taskItem" data-checked="true"><p>Milk</p></li></ul>',
+      );
+      expect(res.body.note.contentText).to.equal('Milk');
+    });
+  });
+
   describe('Word export and import', () => {
     function importWord(buffer, title) {
       const req = asAlice(request(app).post('/api/notes/import'));
