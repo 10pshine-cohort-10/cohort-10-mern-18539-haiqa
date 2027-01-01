@@ -33,16 +33,29 @@ export async function notesToDocx(notes, title = 'Leafnote notes') {
 const STYLE_MAP = ['u => u', "p[style-name='Quote'] => blockquote > p:fresh"];
 
 const MAX_UNZIPPED_BYTES = 20 * 1024 * 1024; 
+function countEntryBytes(entry, limit, alreadyCounted) {
+  return new Promise((resolve, reject) => {
+    let total = alreadyCounted;
+    const stream = entry.nodeStream('nodebuffer');
+    stream.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > limit) {
+        stream.pause();
+        stream.removeAllListeners();
+        reject(new Error('This Word file is too large to import'));
+      }
+    });
+    stream.on('error', reject);
+    stream.on('end', () => resolve(total));
+  });
+}
+
 async function assertDocxIsSmallEnough(buffer) {
   const zip = await JSZip.loadAsync(buffer);
   let total = 0;
   for (const entry of Object.values(zip.files)) {
     if (entry.dir) continue;
-    const bytes = await entry.async('uint8array');
-    total += bytes.length;
-    if (total > MAX_UNZIPPED_BYTES) {
-      throw new Error('This Word file is too large to import');
-    }
+    total = await countEntryBytes(entry, MAX_UNZIPPED_BYTES, total);
   }
 }
 
