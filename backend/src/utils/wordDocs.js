@@ -22,9 +22,16 @@ function shiftHeadings(html, step) {
   });
 }
 
+function markChecklistItems(html) {
+  return String(html || '').replace(
+    /(<li[^>]*data-checked="(true|false)"[^>]*>\s*<p[^>]*>)/gi,
+    (match, start, checked) => `${start}${checked === 'true' ? '☑' : '☐'} `,
+  );
+}
+
 export async function notesToDocx(notes, title = 'Leafnote notes') {
   const body = notes
-    .map((note) => `<h1>${escapeHtml(note.title)}</h1>${shiftHeadings(note.content, 1)}`)
+    .map((note) => `<h1>${escapeHtml(note.title)}</h1>${shiftHeadings(markChecklistItems(note.content), 1)}`)
     .join(PAGE_BREAK);
   const html = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${body || '<p></p>'}</body></html>`;
   return HTMLtoDOCX(html, null, { title, creator: 'Leafnote', font: 'Calibri' });

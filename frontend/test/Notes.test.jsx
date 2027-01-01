@@ -51,7 +51,7 @@ describe('Notes page', () => {
 
   it('removes a note after it is deleted', async () => {
     const user = userEvent.setup();
-    fetchNotes.mockResolvedValue(notes);
+    fetchNotes.mockResolvedValueOnce(notes).mockResolvedValue([notes[0]]);
     deleteNote.mockResolvedValue();
     renderWithAuth(<Notes />, { path: '/notes' });
     await screen.findByRole('heading', { name: 'Ideas' });
@@ -60,7 +60,10 @@ describe('Notes page', () => {
     await user.click(screen.getByRole('button', { name: 'Yes, delete' }));
 
     expect(deleteNote).toHaveBeenCalledWith('2');
-    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Ideas' })).not.toBeInTheDocument());
+    await waitFor(() => expect(fetchNotes).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(screen.queryByText('Loading notes...')).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Shopping list' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Ideas' })).not.toBeInTheDocument();
   });
 
   it('shows an error when notes cannot be loaded', async () => {

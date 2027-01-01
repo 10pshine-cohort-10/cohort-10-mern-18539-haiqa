@@ -3,9 +3,9 @@ import { Check } from 'lucide-react';
 import RichTextEditor from './RichTextEditor';
 import { NOTE_COLORS } from '../utils/noteColors';
 
-function ColorPicker({ value, onChange }) {
+function ColorPicker({ value, onChange, disabled }) {
   return (
-    <fieldset className="flex flex-wrap items-center gap-2">
+    <fieldset disabled={disabled} className="flex flex-wrap items-center gap-2 disabled:opacity-60">
       <legend className="mr-1 float-left text-sm font-medium text-ink-muted">Colour</legend>
       {NOTE_COLORS.map((color) => {
         const selected = color.value === value;
@@ -97,7 +97,7 @@ export default function NoteForm({ initialNote, submitLabel, onSubmit, onCancel 
         aria-label="Title"
         className="rounded-lg border border-line bg-white px-3 py-2.5 text-lg font-semibold focus:border-sage-400 focus:outline-none focus:ring-2 focus:ring-sage-200 disabled:opacity-60"
       />
-      <ColorPicker value={color} onChange={setColor} />
+      <ColorPicker value={color} onChange={setColor} disabled={saving} />
       <RichTextEditor value={content} onChange={setContent} disabled={saving} />
       {error && (
         <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-sm text-danger">

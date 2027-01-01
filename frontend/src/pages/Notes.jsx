@@ -52,7 +52,6 @@ export default function Notes() {
     try {
       await deleteNote(id);
       setNotes((current) => current.filter((n) => n._id !== id));
-      // Refetch so an older response cannot bring the deleted note back
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
@@ -62,7 +61,8 @@ export default function Notes() {
   async function handleTogglePin(note) {
     setError('');
     try {
-      await updateNote(note._id, { pinned: !note.pinned });
+      const updated = await updateNote(note._id, { pinned: !note.pinned });
+      if (updated) setNotes((current) => current.map((n) => (n._id === note._id ? updated : n)));
       setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
