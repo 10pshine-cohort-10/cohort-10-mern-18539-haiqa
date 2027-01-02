@@ -8,18 +8,21 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "lint": "eslint .",
-    "test": "mocha"
+    "test": "mocha",
+    "test:coverage": "c8 --all --include=src --reporter=lcov --reporter=text mocha"
   },
   "engines": {
     "node": "^22.18.0 || >=24.11.0"
   },
   "dependencies": {
+    "@turbodocx/html-to-docx": "^1.24.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.6",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
+    "mammoth": "^1.13.1",
     "mongoose": "^9.12.3",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
@@ -27,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "c8": "^12.0.0",
     "chai": "^6.3.0",
     "eslint": "^10.15.0",
     "globals": "^17.14.0",

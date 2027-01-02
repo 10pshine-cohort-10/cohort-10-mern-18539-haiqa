@@ -104,6 +104,34 @@
   .note-content code {
     @apply rounded bg-sage-100 px-1 text-sm;
   }
+  /* Checklists: in the editor each item has a real checkbox */
+  .note-content ul[data-type='taskList'] {
+    @apply list-none pl-1;
+  }
+  .note-content ul[data-type='taskList'] > li {
+    @apply flex items-start gap-2;
+  }
+  .note-content ul[data-type='taskList'] > li > label {
+    @apply relative mt-1 flex flex-none;
+  }
+  .note-content ul[data-type='taskList'] > li > label input {
+    @apply size-4 cursor-pointer accent-sage-600;
+  }
+  .note-content ul[data-type='taskList'] > li > div {
+    @apply min-w-0 flex-1;
+  }
+  .note-content ul[data-type='taskList'] > li[data-checked='true'] > div,
+  .note-content ul[data-type='taskList'] > li[data-checked='true'] > p {
+    @apply text-ink-muted line-through;
+  }
+  /* On note cards the saved HTML has no checkbox, so draw a small box instead */
+  .note-content:not(.ProseMirror) ul[data-type='taskList'] > li::before {
+    content: '';
+    @apply mt-1 size-3.5 flex-none rounded-sm border border-sage-400 bg-white;
+  }
+  .note-content:not(.ProseMirror) ul[data-type='taskList'] > li[data-checked='true']::before {
+    @apply border-sage-600 bg-sage-600;
+  }
   .note-content p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
     @apply pointer-events-none float-left h-0 text-ink-muted/60;

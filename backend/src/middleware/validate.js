@@ -1,3 +1,5 @@
+import { NOTE_COLORS } from '../models/Note.js';
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_PATTERN = /^\+?[0-9][0-9\s-]{6,18}$/;
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -100,7 +102,7 @@ export function validatePasswordChange(req, res, next) {
   next();
 }
 
-function checkNoteFields({ title, content }, errors) {
+function checkNoteFields({ title, content, color, pinned }, errors) {
   if (title !== undefined) {
     if (!isText(title)) errors.push('Title cannot be empty');
     else if (title.trim().length > 200) errors.push('Title must be 200 characters or less');
@@ -109,6 +111,10 @@ function checkNoteFields({ title, content }, errors) {
     if (typeof content !== 'string') errors.push('Content must be text');
     else if (content.length > 100000) errors.push('Content is too long');
   }
+  if (color !== undefined && !NOTE_COLORS.includes(color)) {
+    errors.push(`Color must be one of: ${NOTE_COLORS.join(', ')}`);
+  }
+  if (pinned !== undefined && typeof pinned !== 'boolean') errors.push('Pinned must be true or false');
 }
 
 export function validateNoteCreate(req, res, next) {
@@ -126,11 +132,24 @@ export function validateNoteUpdate(req, res, next) {
   const body = req.body ?? {};
   const errors = [];
 
-  if (body.title === undefined && body.content === undefined) {
-    errors.push('Send a title or content to update');
+  if (['title', 'content', 'color', 'pinned'].every((field) => body[field] === undefined)) {
+    errors.push('Send a title, content, color or pinned value to update');
   }
   checkNoteFields(body, errors);
 
   if (errors.length > 0) return sendErrors(res, errors);
+  next();
+}
+
+export const MAX_IMPORT_NOTES = 500;
+
+export function validateImportFile(req, res, next) {
+  const file = req.body;
+  if (!Buffer.isBuffer(file) || file.length === 0) {
+    return sendErrors(res, ['Send a Word (.docx) file to import']);
+  }
+  if (file.subarray(0, 2).toString() !== 'PK') {
+    return sendErrors(res, ['Only Word (.docx) files can be imported']);
+  }
   next();
 }

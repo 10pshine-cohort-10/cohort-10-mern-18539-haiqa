@@ -4,7 +4,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 
 export default [
-  { ignores: ['dist/**', 'node_modules/**'] },
+  { ignores: ['dist/**', 'node_modules/**', 'coverage/**'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx}'],
@@ -24,5 +24,9 @@ export default [
   {
     files: ['*.config.js'],
     languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    files: ['**/*.test.{js,jsx}', 'test/**/*.{js,jsx}'],
+    languageOptions: { globals: { ...globals.jest, ...globals.node } },
   },
 ];
