@@ -2,6 +2,8 @@ import 'dotenv/config';
 import { expect } from 'chai';
 import request from 'supertest';
 import mongoose from 'mongoose';
+import HTMLtoDOCX from '@turbodocx/html-to-docx';
+import JSZip from 'jszip';
 
 process.env.NODE_ENV = 'test';
 process.env.LOG_LEVEL = 'silent';
@@ -10,6 +12,7 @@ process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-secret';
 const { default: createApp } = await import('../src/app.js');
 const { default: User } = await import('../src/models/User.js');
 const { default: Note } = await import('../src/models/Note.js');
+const { notesToDocx, docxToNotes, DOCX_MIME } = await import('../src/utils/wordDocs.js');
 
 const app = createApp();
 
@@ -56,7 +59,6 @@ describe('Notes API', () => {
     }
 
     await mongoose.connect(uri);
-
     const testDb = mongoose.connection.name.toLowerCase();
     const mainDb = dbName(process.env.MONGODB_URI || '') || 'test';
     if (!testDb.includes('test') || testDb === mainDb) {
@@ -263,6 +265,187 @@ describe('Notes API', () => {
 
       expect(byWord.body.notes).to.have.length(1);
       expect(byTag.body.notes).to.have.length(0);
+    });
+  });
+
+  describe('sorting and filtering', () => {
+    it('sorts by title, newest and oldest', async () => {
+      for (const title of ['banana', 'Apple', 'cherry']) {
+        await createNoteFor(alice, title);
+        await new Promise((resolve) => setTimeout(resolve, 15));
+      }
+
+      const byTitle = await asAlice(request(app).get('/api/notes?sort=title'));
+      const oldest = await asAlice(request(app).get('/api/notes?sort=oldest'));
+      const newest = await asAlice(request(app).get('/api/notes'));
+
+      expect(byTitle.body.notes.map((n) => n.title)).to.deep.equal(['Apple', 'banana', 'cherry']);
+      expect(oldest.body.notes[0].title).to.equal('banana');
+      expect(newest.body.notes[0].title).to.equal('cherry');
+    });
+
+    it('filters notes edited in the last week', async () => {
+      const recent = await createNoteFor(alice, 'Recent');
+      const old = await createNoteFor(alice, 'Old');
+      const ancient = await createNoteFor(alice, 'Ancient');
+      const twentyDaysAgo = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
+      const fortyDaysAgo = new Date(Date.now() - 40 * 24 * 60 * 60 * 1000);
+      await Note.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(old._id) },
+        { $set: { updatedAt: twentyDaysAgo } },
+      );
+      await Note.collection.updateOne(
+        { _id: new mongoose.Types.ObjectId(ancient._id) },
+        { $set: { updatedAt: fortyDaysAgo } },
+      );
+
+      const week = await asAlice(request(app).get('/api/notes?period=week'));
+      const month = await asAlice(request(app).get('/api/notes?period=month'));
+
+      expect(week.body.notes.map((n) => n._id)).to.deep.equal([recent._id]);
+      expect(month.body.notes.map((n) => n._id).sort()).to.deep.equal([recent._id, old._id].sort());
+    });
+
+    it('ignores unknown sort and period values', async () => {
+      await createNoteFor(alice, 'One');
+      const res = await asAlice(request(app).get('/api/notes?sort=__proto__&period=constructor'));
+
+      expect(res.status).to.equal(200);
+      expect(res.body.notes).to.have.length(1);
+    });
+  });
+
+  describe('Word export and import', () => {
+    function importWord(buffer, title) {
+      const req = asAlice(request(app).post('/api/notes/import'));
+      if (title) req.query({ title });
+      return req.set('Content-Type', DOCX_MIME).send(buffer);
+    }
+
+    it('exports only your own notes as a Word file', async () => {
+      await createNoteFor(alice, 'Alice note');
+      await createNoteFor(bob, 'Bob note');
+
+      const res = await asAlice(request(app).get('/api/notes/export')).responseType('blob');
+      const notes = await docxToNotes(res.body);
+
+      expect(res.status).to.equal(200);
+      expect(res.headers['content-type']).to.include(DOCX_MIME);
+      expect(res.headers['content-disposition']).to.include('leafnote-notes.docx');
+      expect(notes.map((n) => n.title)).to.deep.equal(['Alice note']);
+    });
+
+    it('exports a single note, but not someone else\'s', async () => {
+      const mine = await createNoteFor(alice, 'Mine');
+      const theirs = await createNoteFor(bob, 'Theirs');
+
+      const own = await asAlice(request(app).get(`/api/notes/${mine._id}/export`)).responseType('blob');
+      const other = await asAlice(request(app).get(`/api/notes/${theirs._id}/export`));
+
+      expect(own.status).to.equal(200);
+      expect((await docxToNotes(own.body)).map((n) => n.title)).to.deep.equal(['Mine']);
+      expect(other.status).to.equal(404);
+    });
+
+    it('imports every heading in a Word file as its own note and keeps formatting', async () => {
+      const file = await notesToDocx([
+        { title: 'Shopping', content: '<p><strong>Milk</strong> and eggs</p>' },
+        { title: 'Ideas', content: '<h1>Garden</h1><ul><li><p>Roses</p></li></ul>' },
+      ]);
+
+      const res = await importWord(file);
+      const notes = await Note.find({ user: alice.id }).sort({ title: 1 });
+
+      expect(res.status).to.equal(201);
+      expect(res.body.imported).to.equal(2);
+      expect(notes.map((n) => n.title)).to.deep.equal(['Ideas', 'Shopping']);
+      expect(notes[0].content).to.include('<h1>Garden</h1>');
+      expect(notes[1].content).to.include('<strong>Milk</strong>');
+      expect(notes[1].contentText).to.equal('Milk and eggs');
+      expect(await Note.countDocuments({ user: bob.id })).to.equal(0);
+    });
+
+    it('uses the file name as the title when the file has no headings', async () => {
+      const file = await HTMLtoDOCX('<p>Just some text</p>');
+
+      const res = await importWord(file, 'Meeting notes');
+      const notes = await Note.find({ user: alice.id });
+
+      expect(res.status).to.equal(201);
+      expect(notes).to.have.length(1);
+      expect(notes[0].title).to.equal('Meeting notes');
+      expect(notes[0].contentText).to.equal('Just some text');
+    });
+
+    it('rejects a Word file with no text', async () => {
+      const res = await importWord(await notesToDocx([]));
+
+      expect(res.status).to.equal(400);
+      expect(res.body.message).to.equal('This Word file has no text to import');
+    });
+
+    it('rejects files that are not Word documents', async () => {
+      const notZip = await importWord(Buffer.from('just some text'));
+      const brokenZip = await importWord(Buffer.from('PK not really a docx'));
+      const noFile = await asAlice(request(app).post('/api/notes/import')).send({ notes: [] });
+
+      expect(notZip.status).to.equal(400);
+      expect(notZip.body.errors[0]).to.equal('Only Word (.docx) files can be imported');
+      expect(brokenZip.status).to.equal(400);
+      expect(brokenZip.body.message).to.equal('This file could not be read as a Word document');
+      expect(noFile.status).to.equal(400);
+      expect(await Note.countDocuments()).to.equal(0);
+    });
+
+    it('rejects a Word file that expands to a huge size, but accepts the same file without it', async () => {
+      const valid = await notesToDocx([{ title: 'Small', content: '<p>Hello</p>' }]);
+
+      const zip = await JSZip.loadAsync(valid);
+      zip.file('word/padding.bin', 'a'.repeat(25 * 1024 * 1024));
+      const bloated = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+
+      const okRes = await importWord(valid);
+      expect(okRes.status).to.equal(201);
+      await Note.deleteMany({});
+
+      const bloatedRes = await importWord(bloated);
+
+      expect(bloated.length).to.be.lessThan(1024 * 1024);
+      expect(bloatedRes.status).to.equal(400);
+      expect(await Note.countDocuments()).to.equal(0);
+    });
+
+    it('needs a login to export or import', async () => {
+      const exported = await request(app).get('/api/notes/export');
+      const imported = await request(app)
+        .post('/api/notes/import')
+        .set('Content-Type', DOCX_MIME)
+        .send(Buffer.from('PK'));
+
+      expect(exported.status).to.equal(401);
+      expect(imported.status).to.equal(401);
+    });
+
+    it('survives a zip entry that declares a smaller size than it really has', async () => {
+      const valid = await notesToDocx([{ title: 'Small', content: '<p>Hello</p>' }]);
+      const zip = await JSZip.loadAsync(valid);
+      zip.file('word/padding.bin', 'a'.repeat(25 * 1024 * 1024));
+      const lying = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+      const signature = Buffer.from([0x50, 0x4b, 0x01, 0x02]);
+      let offset = lying.indexOf(signature);
+      while (offset !== -1) {
+        const nameLength = lying.readUInt16LE(offset + 28);
+        const name = lying.toString('utf8', offset + 46, offset + 46 + nameLength);
+        if (name === 'word/padding.bin') lying.writeUInt32LE(10, offset + 24);
+        offset = lying.indexOf(signature, offset + 4);
+      }
+
+      const res = await importWord(lying);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const after = await importWord(valid);
+
+      expect(res.status).to.equal(400);
+      expect(after.status).to.equal(201);
     });
   });
 });

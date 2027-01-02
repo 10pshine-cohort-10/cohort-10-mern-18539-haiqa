@@ -4,6 +4,8 @@ import { Plus } from 'lucide-react';
 import NoteCard from '../components/NoteCard';
 import SearchBar from '../components/SearchBar';
 import WelcomeBanner from '../components/WelcomeBanner';
+import NoteFilters from '../components/NoteFilters';
+import ImportExport from '../components/ImportExport';
 import { fetchNotes, deleteNote } from '../api/notes';
 
 export default function Notes() {
@@ -11,17 +13,18 @@ export default function Notes() {
   const [notes, setNotes] = useState([]);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
-  const [refreshKey, setRefreshKey] = useState(0);
+  const [sort, setSort] = useState('newest');
+  const [period, setPeriod] = useState('all');
+  const [reloadKey, setReloadKey] = useState(0);
   const [loadedKey, setLoadedKey] = useState(null);
 
-  // Loading means the latest requested search has not finished yet
-  const requestKey = `${refreshKey}:${search}`;
+  const requestKey = `${reloadKey}:${search}:${sort}:${period}`;
   const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     let ignore = false;
     const timer = setTimeout(() => {
-      fetchNotes(search)
+      fetchNotes(search, { sort, period })
         .then((result) => {
           if (!ignore) {
             setNotes(result);
@@ -40,21 +43,20 @@ export default function Notes() {
       ignore = true;
       clearTimeout(timer);
     };
-  }, [search, refreshKey, requestKey]);
+  }, [search, sort, period, reloadKey, requestKey]);
 
   async function handleDelete(id) {
     setError('');
     try {
       await deleteNote(id);
       setNotes((current) => current.filter((n) => n._id !== id));
-      // Refetch so an older search response cannot bring the deleted note back
-      setRefreshKey((key) => key + 1);
+      setReloadKey((key) => key + 1);
     } catch (err) {
       setError(err.message);
     }
   }
 
-  const isSearching = search.trim().length > 0;
+  const isFiltering = search.trim().length > 0 || period !== 'all';
 
   return (
     <div className="flex flex-col gap-5">
@@ -70,12 +72,16 @@ export default function Notes() {
       </WelcomeBanner>
 
       <SearchBar value={search} onChange={setSearch} />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <NoteFilters sort={sort} period={period} onSortChange={setSort} onPeriodChange={setPeriod} />
+        <ImportExport onImported={() => setReloadKey((key) => key + 1)} />
+      </div>
 
       {error && <p className="text-sm text-danger">{error}</p>}
       {loading && <p className="text-ink-muted">Loading notes...</p>}
       {!loading && notes.length === 0 && !error && (
         <p className="rounded-card border border-dashed border-sage-300 bg-paper/80 p-8 text-center text-ink-muted">
-          {isSearching ? `No notes match "${search.trim()}".` : 'No notes yet. Click "New note" to write your first one.'}
+          {isFiltering ? 'No notes match your search or filter.' : 'No notes yet. Click "New note" to write your first one.'}
         </p>
       )}
 
