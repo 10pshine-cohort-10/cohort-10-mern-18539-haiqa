@@ -43,17 +43,28 @@ const MAX_UNZIPPED_BYTES = 20 * 1024 * 1024;
 function countEntryBytes(entry, limit, alreadyCounted) {
   return new Promise((resolve, reject) => {
     let total = alreadyCounted;
+    let settled = false;
     const stream = entry.nodeStream('nodebuffer');
+
     stream.on('data', (chunk) => {
+      if (settled) return;
       total += chunk.length;
       if (total > limit) {
+        settled = true;
         stream.pause();
-        stream.removeAllListeners();
         reject(new Error('This Word file is too large to import'));
       }
     });
-    stream.on('error', reject);
-    stream.on('end', () => resolve(total));
+    stream.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    });
+    stream.on('end', () => {
+      if (settled) return;
+      settled = true;
+      resolve(total);
+    });
   });
 }
 

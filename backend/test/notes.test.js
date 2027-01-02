@@ -496,5 +496,27 @@ describe('Notes API', () => {
       expect(exported.status).to.equal(401);
       expect(imported.status).to.equal(401);
     });
+
+    it('survives a zip entry that declares a smaller size than it really has', async () => {
+      const valid = await notesToDocx([{ title: 'Small', content: '<p>Hello</p>' }]);
+      const zip = await JSZip.loadAsync(valid);
+      zip.file('word/padding.bin', 'a'.repeat(25 * 1024 * 1024));
+      const lying = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+      const signature = Buffer.from([0x50, 0x4b, 0x01, 0x02]);
+      let offset = lying.indexOf(signature);
+      while (offset !== -1) {
+        const nameLength = lying.readUInt16LE(offset + 28);
+        const name = lying.toString('utf8', offset + 46, offset + 46 + nameLength);
+        if (name === 'word/padding.bin') lying.writeUInt32LE(10, offset + 24);
+        offset = lying.indexOf(signature, offset + 4);
+      }
+
+      const res = await importWord(lying);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      const after = await importWord(valid);
+
+      expect(res.status).to.equal(400);
+      expect(after.status).to.equal(201);
+    });
   });
 });
