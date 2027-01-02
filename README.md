@@ -8,9 +8,9 @@ I built it with the MERN stack: MongoDB, Express, React and Node.js.
 
 You create an account and log in with your email and password. Your login is kept with a JWT token and your password is stored hashed with bcrypt.
 
-Once you're in, the sidebar takes you to three places. The dashboard shows how many notes you have, how many you edited this week and your most recent ones. My notes shows every note as a card. From there you can write a new one, edit or delete it, search by title or content and sort by newest, oldest or A to Z. My profile shows your details. You can add a phone number, date of birth, a short line about yourself and change your password.
+Once you're in, the sidebar takes you to three places. The dashboard shows how many notes you have, how many you edited this week and your most recent ones. My notes shows every note as a card. From there you can write a new one, edit or delete it, search by title or content, sort by newest, oldest or A to Z, and filter by colour. Each note can have one of six colours, and you can pin a note so it always stays at the top. My profile shows your details. You can add a phone number, date of birth, a short line about yourself and change your password.
 
-Notes use a rich text editor, so bold, italics, headings, lists and quotes all work. The server cleans the HTML before saving and the browser cleans it again before showing it, so nobody can sneak a script into a note.
+Notes use a rich text editor, so bold, italics, headings, lists, quotes and checklists all work. A live word count with reading time shows under the editor, and you get a warning if you try to cancel with unsaved changes. The server cleans the HTML before saving and the browser cleans it again before showing it, so nobody can sneak a script into a note.
 
 You can export all your notes to one Word (.docx) file, with each note starting on a new page. You can also import a Word file: every Heading 1 in it becomes a new note, and a document without headings comes in as one note named after the file. Formatting like bold, headings and lists is kept both ways.
 
@@ -50,7 +50,7 @@ Every other route needs that token in an `Authorization: Bearer <token>` header:
 - `PUT /auth/profile` updates your details.
 - `PUT /auth/password` changes your password.
 
-Notes are at `/notes`. `GET` lists them and accepts `search`, `sort` (`newest`, `oldest` or `title`) and `period` (`week` or `month`). `POST` creates one. `GET`, `PUT` and `DELETE` on `/notes/:id` read, update and delete a single note. `GET /notes/export` downloads all your notes as a Word file and `GET /notes/:id/export` downloads one note. `POST /notes/import` takes a Word file (sent as the request body) and turns it into notes.
+Notes are at `/notes`. `GET` lists them and accepts `search`, `sort` (`newest`, `oldest` or `title`), `period` (`week` or `month`) and `color` (`green`, `blue`, `yellow`, `pink`, `purple` or `grey`). Pinned notes always come first. `POST` creates one and `PUT` updates one, and both accept `title`, `content`, `color` and `pinned` (`true` or `false`). `GET`, `PUT` and `DELETE` on `/notes/:id` read, update and delete a single note. `GET /notes/export` downloads all your notes as a Word file and `GET /notes/:id/export` downloads one note. `POST /notes/import` takes a Word file (sent as the request body) and turns it into notes.
 
 ## Tests and code quality
 
@@ -61,5 +61,3 @@ The frontend is tested with Jest and React Testing Library, which click and type
 Both folders also have `npm run lint` for ESLint.
 
 For SonarQube, start a local SonarQube server (for example `docker run -d --name sonarqube -p 9000:9000 sonarqube:community`). Create a project with the key `leafnote` and generate a token. Then make fresh coverage reports in both folders, and from the project root run `npx @sonar/scan` with the token set in the `SONAR_TOKEN` environment variable. The settings live in `sonar-project.properties`.
-
-
