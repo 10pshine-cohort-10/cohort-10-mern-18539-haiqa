@@ -50,7 +50,7 @@ Every other route needs that token in an `Authorization: Bearer <token>` header:
 - `PUT /auth/profile` updates your details.
 - `PUT /auth/password` changes your password.
 
-Notes are at `/notes`. `GET` lists them and accepts `search`, `sort` (`newest`, `oldest` or `title`), `period` (`week` or `month`) and `color` (`green`, `blue`, `yellow`, `pink`, `purple` or `grey`). Pinned notes always come first. `POST` creates one and `PUT` updates one, and both accept `title`, `content`, `color` and `pinned` (`true` or `false`). `GET`, `PUT` and `DELETE` on `/notes/:id` read, update and delete a single note. `GET /notes/export` downloads all your notes as a Word file and `GET /notes/:id/export` downloads one note. `POST /notes/import` takes a Word file (sent as the request body) and turns it into notes.
+Notes are at `/notes`. `GET` lists them and accepts `search`, `sort` (`newest`, `oldest` or `title`), `period` (`week` or `month`) and `color` (`green`, `blue`, `yellow`, `pink`, `purple` or `grey`). Pinned notes always come first. `POST` creates one and `PUT` updates one, and both accept `title`, `content`, `color` and `pinned` (`true` or `false`). `GET`, `PUT` and `DELETE` on `/notes/:id` read, update and delete a single note. `GET /notes/export` downloads all your notes as a Word file and `GET /notes/:id/export` downloads one note.`POST /notes/import` takes a Word file (sent as the request body with the header `Content-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document`) and turns it into notes. You can add `?title=` to name a note when the file has no headings.
 
 ## Tests and code quality
 
